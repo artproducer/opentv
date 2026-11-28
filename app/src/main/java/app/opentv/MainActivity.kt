@@ -262,17 +262,12 @@ private fun OpenTvApp(isTelevision: Boolean) {
         }
     }
 
-    // Keep the remote control panel in sync while the app is open so revocations and credential
-    // updates apply promptly (and online status stays accurate).
-    LaunchedEffect(sourcesUi.loaded, hasSources) {
-        if (!sourcesUi.loaded || !hasSources) return@LaunchedEffect
+    // Check the remote control panel once when the app opens (instead of polling continuously,
+    // keeping Supabase Edge Function usage minimal; WorkManager handles the once-daily check).
+    LaunchedEffect(Unit) {
         val remoteControl = app.opentv.control.RemoteControlClient(bootContext)
-        if (!remoteControl.isConfigured) return@LaunchedEffect
-        while (true) {
-            if (remoteControl.isEnrolled) {
-                runCatching { remoteControl.poll() }
-            }
-            kotlinx.coroutines.delay(30_000L)
+        if (remoteControl.isConfigured && remoteControl.isEnrolled) {
+            runCatching { remoteControl.poll() }
         }
     }
 

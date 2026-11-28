@@ -44,13 +44,13 @@ class RemoteControlWorker(context: Context, params: WorkerParameters) : Coroutin
         private const val IMMEDIATE_NAME = "opentv-remote-control-now"
 
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<RemoteControlWorker>(15, TimeUnit.MINUTES)
+            val request = PeriodicWorkRequestBuilder<RemoteControlWorker>(24, TimeUnit.HOURS)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
                 .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 PERIODIC_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
+                ExistingPeriodicWorkPolicy.UPDATE,
                 request,
             )
         }

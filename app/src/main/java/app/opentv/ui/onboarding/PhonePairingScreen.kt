@@ -100,8 +100,8 @@ fun PhonePairingScreen(
             }
             delay(1_000)
         }
-        problem = "El código venció. Genera uno nuevo para continuar."
-        url = null
+        // Automatically rotate to a fresh QR/code when the 10-minute window expires.
+        retry++
     }
 
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {

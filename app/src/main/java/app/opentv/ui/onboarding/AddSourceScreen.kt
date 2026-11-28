@@ -6,7 +6,13 @@
 package app.opentv.ui.onboarding
 
 import android.widget.Toast
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,20 +23,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,8 +46,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -52,6 +62,8 @@ import app.opentv.data.model.Source
 import app.opentv.data.model.SourceKind
 import app.opentv.isRunningOnTelevision
 import app.opentv.ui.SourcesViewModel
+import app.opentv.ui.TvOutlinedButton
+import app.opentv.ui.TvPrimaryButton
 import app.opentv.ui.channels.readClipboardText
 
 /**
@@ -80,18 +92,8 @@ fun AddSourceScreen(
     val isTelevision = remember(context) { isRunningOnTelevision(context) }
     // Editing an existing provider always uses the direct form (the fields are pre-filled, and there
     // is nothing to pair); only a fresh add on a TV offers the phone-pairing QR first.
-    var usePhone by remember { mutableStateOf(isTelevision && editingSourceId == null) }
-
-    if (usePhone) {
-        PhonePairingScreen(
-            // Even on a failed sync, leave the pairing screen: the source is already saved, so the
-            // home screen shows either the guide (success) or a recoverable error (failure) rather
-            // than stranding the user on an endless "Got it — connecting…" spinner.
-            onReceived = { draft -> viewModel.saveAndSync(draft) { onFinished() } },
-            onCancel = { usePhone = false },
-        )
-        return
-    }
+    val showModeTabs = isTelevision && editingSourceId == null
+    var usePhone by remember { mutableStateOf(showModeTabs) }
 
     val ui by viewModel.ui.collectAsState()
 
@@ -134,13 +136,48 @@ fun AddSourceScreen(
         SourceKind.STALKER -> mac.isNotBlank()
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    Column(Modifier.fillMaxSize()) {
+        if (showModeTabs) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 24.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SetupModeTab(
+                    label = stringResource(R.string.onboarding_tab_qr),
+                    selected = usePhone,
+                    onClick = { usePhone = true },
+                )
+                SetupModeTab(
+                    label = stringResource(R.string.onboarding_tab_manual),
+                    selected = !usePhone,
+                    onClick = { usePhone = false },
+                )
+            }
+        }
+
+        if (usePhone) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                PhonePairingScreen(
+                    // Even on a failed sync, leave the pairing screen: the source is already saved, so the
+                    // home screen shows either the guide (success) or a recoverable error (failure) rather
+                    // than stranding the user on an endless "Got it — connecting…" spinner.
+                    onReceived = { draft -> viewModel.saveAndSync(draft) { onFinished() } },
+                    onCancel = { usePhone = false },
+                    showManualButton = !showModeTabs,
+                )
+            }
+        } else {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 32.dp, vertical = if (showModeTabs) 16.dp else 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
         Column(Modifier.widthIn(max = 640.dp)) {
             Text(
                 stringResource(
@@ -267,7 +304,7 @@ fun AddSourceScreen(
             }
 
             Spacer(Modifier.height(12.dp))
-            OutlinedButton(onClick = { showAdvanced = !showAdvanced }) {
+            TvOutlinedButton(onClick = { showAdvanced = !showAdvanced }) {
                 Text(if (showAdvanced) stringResource(R.string.onboarding_hide_advanced) else stringResource(R.string.onboarding_advanced))
             }
 
@@ -320,8 +357,8 @@ fun AddSourceScreen(
                 Spacer(Modifier.height(12.dp))
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                TvOutlinedButton(
                     onClick = { viewModel.test(draft()) },
                     enabled = canSubmit && !ui.testing && !ui.syncing,
                 ) {
@@ -331,7 +368,7 @@ fun AddSourceScreen(
                         Text(stringResource(R.string.recset_test_connection))
                     }
                 }
-                Button(
+                TvPrimaryButton(
                     onClick = { viewModel.saveAndSync(draft()) { ok -> if (ok) onFinished() } },
                     enabled = canSubmit && !ui.testing && !ui.syncing,
                 ) {
@@ -339,11 +376,9 @@ fun AddSourceScreen(
                 }
             }
 
-            // "Set up from your phone" (the QR pairing flow) is offered only on a TV — see the
-            // isTelevision note above. On a phone it would just show a QR to nowhere.
-            if (isTelevision) {
+            if (isTelevision && !showModeTabs) {
                 Spacer(Modifier.height(20.dp))
-                OutlinedButton(onClick = { usePhone = true }) {
+                TvOutlinedButton(onClick = { usePhone = true }) {
                     Text(stringResource(R.string.onboarding_use_phone))
                 }
             }
@@ -355,6 +390,52 @@ fun AddSourceScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        }
+        }
+    }
+}
+
+@Composable
+private fun SetupModeTab(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(if (focused) 1.06f else 1f, label = "setupTabScale")
+    val shape = RoundedCornerShape(percent = 50)
+    val bg = when {
+        focused -> MaterialTheme.colorScheme.primary
+        selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+    }
+    val textColor = when {
+        focused -> MaterialTheme.colorScheme.onPrimary
+        selected -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val borderColor = when {
+        focused -> Color.White
+        selected -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+    }
+    Box(
+        modifier = Modifier
+            .scale(scale)
+            .clip(shape)
+            .background(bg)
+            .border(BorderStroke(if (focused) 3.dp else 1.5.dp, borderColor), shape)
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = if (selected || focused) FontWeight.SemiBold else FontWeight.Medium,
+            color = textColor,
+        )
     }
 }
 

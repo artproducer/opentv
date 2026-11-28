@@ -51,6 +51,7 @@ import kotlinx.coroutines.delay
 fun PhonePairingScreen(
     onReceived: (Source) -> Unit,
     onCancel: () -> Unit,
+    showManualButton: Boolean = true,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val client = remember { RemoteControlClient(context) }
@@ -120,7 +121,9 @@ fun PhonePairingScreen(
                 Spacer(Modifier.height(24.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     TvPrimaryButton(onClick = { retry++ }) { Text(stringResource(R.string.pairing_cloud_retry)) }
-                    TvOutlinedButton(onClick = onCancel) { Text(stringResource(R.string.pairing_type_on_tv)) }
+                    if (showManualButton) {
+                        TvOutlinedButton(onClick = onCancel) { Text(stringResource(R.string.pairing_type_on_tv)) }
+                    }
                 }
             }
             url == null -> CircularProgressIndicator()
@@ -130,6 +133,7 @@ fun PhonePairingScreen(
                 code = code.orEmpty(),
                 remainingSeconds = remainingSeconds,
                 regenerating = regenerating,
+                showManualButton = showManualButton,
                 onRegenerate = { if (!regenerating) retry++ },
                 onCancel = onCancel,
             )
@@ -144,6 +148,7 @@ private fun Listening(
     code: String,
     remainingSeconds: Int,
     regenerating: Boolean,
+    showManualButton: Boolean,
     onRegenerate: () -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -198,8 +203,10 @@ private fun Listening(
                 TvPrimaryButton(onClick = onRegenerate, enabled = !regenerating) {
                     Text(stringResource(R.string.pairing_cloud_retry))
                 }
-                TvOutlinedButton(onClick = onCancel) {
-                    Text(stringResource(R.string.pairing_type_on_tv))
+                if (showManualButton) {
+                    TvOutlinedButton(onClick = onCancel) {
+                        Text(stringResource(R.string.pairing_type_on_tv))
+                    }
                 }
             }
         }

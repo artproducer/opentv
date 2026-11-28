@@ -438,7 +438,7 @@
     <string name="onboarding_xtream_login">Xtream Codes login</string>
     <string name="onboarding_m3u_url">M3U playlist URL</string>
     <string name="onboarding_stalker_portal">Stalker portal</string>
-    <string name="onboarding_server_address">Server address</string>
+    <string name="onboarding_server_address">Server URL</string>
     <string name="onboarding_playlist_url">Playlist URL</string>
     <string name="onboarding_portal_url">Portal URL</string>
     <string name="onboarding_server_help">For example http://example.com:8080 — paste the whole line from your provider if it\'s easier, extra bits get trimmed.</string>
@@ -453,6 +453,8 @@
     <string name="onboarding_user_agent_help">Some providers block unfamiliar apps with a 403. If every channel fails, try a common player\'s User-Agent here.</string>
     <string name="onboarding_working">Working…</string>
     <string name="onboarding_save_load">Save and load</string>
+    <string name="onboarding_tab_qr">QR code</string>
+    <string name="onboarding_tab_manual">Manual on TV</string>
     <string name="onboarding_use_phone">Use my phone instead</string>
     <string name="onboarding_privacy_note">Your provider details are stored on this device only. OpenTV has no account system and no server of its own — nothing you type here is sent anywhere except to your provider.</string>
 

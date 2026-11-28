@@ -138,23 +138,35 @@ fun AddSourceScreen(
 
     Column(Modifier.fillMaxSize()) {
         if (showModeTabs) {
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 24.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
+                contentAlignment = Alignment.Center,
             ) {
-                SetupModeTab(
-                    label = stringResource(R.string.onboarding_tab_qr),
-                    selected = usePhone,
-                    onClick = { usePhone = true },
-                )
-                SetupModeTab(
-                    label = stringResource(R.string.onboarding_tab_manual),
-                    selected = !usePhone,
-                    onClick = { usePhone = false },
-                )
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                        .border(
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+                            RoundedCornerShape(percent = 50),
+                        )
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SetupModeTab(
+                        label = stringResource(R.string.onboarding_tab_qr),
+                        selected = usePhone,
+                        onSelect = { usePhone = true },
+                    )
+                    SetupModeTab(
+                        label = stringResource(R.string.onboarding_tab_manual),
+                        selected = !usePhone,
+                        onSelect = { usePhone = false },
+                    )
+                }
             }
         }
 
@@ -399,34 +411,32 @@ fun AddSourceScreen(
 private fun SetupModeTab(
     label: String,
     selected: Boolean,
-    onClick: () -> Unit,
+    onSelect: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) 1.06f else 1f, label = "setupTabScale")
+    val scale by animateFloatAsState(if (focused) 1.03f else 1f, label = "setupTabScale")
     val shape = RoundedCornerShape(percent = 50)
     val bg = when {
         focused -> MaterialTheme.colorScheme.primary
-        selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+        selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
+        else -> Color.Transparent
     }
     val textColor = when {
         focused -> MaterialTheme.colorScheme.onPrimary
         selected -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val borderColor = when {
-        focused -> Color.White
-        selected -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-    }
     Box(
         modifier = Modifier
             .scale(scale)
             .clip(shape)
             .background(bg)
-            .border(BorderStroke(if (focused) 3.dp else 1.5.dp, borderColor), shape)
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(onClick = onClick)
+            .then(if (focused) Modifier.border(BorderStroke(2.5.dp, Color.White), shape) else Modifier)
+            .onFocusChanged { state ->
+                focused = state.isFocused
+                if (state.isFocused && !selected) onSelect()
+            }
+            .clickable(onClick = onSelect)
             .padding(horizontal = 24.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {

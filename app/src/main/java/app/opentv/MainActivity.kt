@@ -246,6 +246,36 @@ private fun OpenTvApp(isTelevision: Boolean) {
         }
     }
 
+    // Whenever all IPTV sources are gone (manual logout or remote revocation from the admin panel),
+    // immediately return to the setup screen so the TV shows the QR right away.
+    val hasSources = sourcesUi.sources.isNotEmpty()
+    LaunchedEffect(sourcesUi.loaded, hasSources) {
+        if (sourcesUi.loaded && !hasSources) {
+            vodViewModel.resetAfterLogout()
+            val currentRoute = navController.currentBackStackEntry?.destination?.route
+            if (currentRoute != null && currentRoute != Routes.ADD_SOURCE) {
+                navController.navigate(Routes.ADD_SOURCE) {
+                    popUpTo(0) { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
+        }
+    }
+
+    // Keep the remote control panel in sync while the app is open so revocations and credential
+    // updates apply promptly (and online status stays accurate).
+    LaunchedEffect(sourcesUi.loaded, hasSources) {
+        if (!sourcesUi.loaded || !hasSources) return@LaunchedEffect
+        val remoteControl = app.opentv.control.RemoteControlClient(bootContext)
+        if (!remoteControl.isConfigured) return@LaunchedEffect
+        while (true) {
+            if (remoteControl.isEnrolled) {
+                runCatching { remoteControl.poll() }
+            }
+            kotlinx.coroutines.delay(30_000L)
+        }
+    }
+
     // A tapped reminder notification asks for a specific channel. Consume it so it fires once and
     // never re-triggers on a later launch.
     val playRequest by app.opentv.core.PlayRequests.channelId.collectAsState()

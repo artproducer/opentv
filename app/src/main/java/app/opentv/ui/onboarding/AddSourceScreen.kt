@@ -188,10 +188,10 @@ fun AddSourceScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(
                         horizontal = if (isTelevision) 40.dp else 20.dp,
-                        vertical = if (showModeTabs) 14.dp else 24.dp,
+                        vertical = if (showModeTabs) 10.dp else 24.dp,
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = if (isTelevision && !showAdvanced) Arrangement.Center else Arrangement.Top,
+                verticalArrangement = Arrangement.Top,
             ) {
                 Column(
                     modifier = Modifier
@@ -259,7 +259,7 @@ fun AddSourceScreen(
                                         value = name,
                                         onValueChange = { name = it.trimEnd() },
                                         label = { Text(stringResource(R.string.epg_name_optional)) },
-                                        placeholder = { Text("dsorak.com") },
+                                        placeholder = { Text("Ej. Juan - TV LG") },
                                         shape = fieldShape,
                                         colors = fieldColors,
                                         modifier = Modifier.weight(1f),
@@ -318,7 +318,7 @@ fun AddSourceScreen(
                                         value = name,
                                         onValueChange = { name = it.trimEnd() },
                                         label = { Text(stringResource(R.string.epg_name_optional)) },
-                                        placeholder = { Text("dsorak.com") },
+                                        placeholder = { Text("Ej. Juan - TV LG") },
                                         shape = fieldShape,
                                         colors = fieldColors,
                                         modifier = Modifier.weight(0.4f),
@@ -344,7 +344,7 @@ fun AddSourceScreen(
                                         value = name,
                                         onValueChange = { name = it.trimEnd() },
                                         label = { Text(stringResource(R.string.epg_name_optional)) },
-                                        placeholder = { Text("dsorak.com") },
+                                        placeholder = { Text("Ej. Juan - TV LG") },
                                         shape = fieldShape,
                                         colors = fieldColors,
                                         modifier = Modifier.weight(1f),
@@ -599,7 +599,6 @@ private fun ProviderKindChip(
     onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) 1.04f else 1f, label = "kindChipScale")
     val shape = RoundedCornerShape(percent = 50)
     val bg = when {
         focused -> MaterialTheme.colorScheme.primary
@@ -613,10 +612,8 @@ private fun ProviderKindChip(
     }
     Box(
         modifier = Modifier
-            .scale(scale)
             .clip(shape)
             .background(bg)
-            .then(if (focused) Modifier.border(BorderStroke(2.dp, Color.White), shape) else Modifier)
             .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp),
@@ -638,11 +635,10 @@ private fun SetupModeTab(
     onSelect: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) 1.03f else 1f, label = "setupTabScale")
     val shape = RoundedCornerShape(percent = 50)
     val bg = when {
         focused -> MaterialTheme.colorScheme.primary
-        selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
+        selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.26f)
         else -> Color.Transparent
     }
     val textColor = when {
@@ -652,10 +648,8 @@ private fun SetupModeTab(
     }
     Box(
         modifier = Modifier
-            .scale(scale)
             .clip(shape)
             .background(bg)
-            .then(if (focused) Modifier.border(BorderStroke(2.5.dp, Color.White), shape) else Modifier)
             .onFocusChanged { state ->
                 focused = state.isFocused
                 if (state.isFocused && !selected) onSelect()

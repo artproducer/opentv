@@ -60,7 +60,7 @@ class RemoteControlClient(context: Context) {
         val pageUrl = BuildConfig.CONTROL_SETUP_URL.trim()
         if (!pageUrl.startsWith("https://")) error("Falta configurar la URL HTTPS de la página de acceso.")
         val token = ByteArray(32).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
-        val code = "%08d".format(SecureRandom().nextInt(100_000_000))
+        val code = "%04d".format(SecureRandom().nextInt(10_000))
         val existingDeviceToken = readDeviceToken()
         val newDeviceToken = if (existingDeviceToken == null) ByteArray(32).also(SecureRandom()::nextBytes).let {
             Base64.encodeToString(it, Base64.NO_WRAP)
@@ -77,7 +77,7 @@ class RemoteControlClient(context: Context) {
                 .put("publicKey", Base64.encodeToString(publicKey, Base64.NO_WRAP)),
         )
         val cleanPage = pageUrl.substringBefore('?').substringBefore('#')
-        SetupSession(token, "$cleanPage?token=$token&code=$code", cleanPage, code, newDeviceToken)
+        SetupSession(token, "$cleanPage?code=$code", cleanPage, code, newDeviceToken)
     }
 
     suspend fun pollCloudSetup(session: SetupSession): SetupPoll = withContext(Dispatchers.IO) {

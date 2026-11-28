@@ -467,6 +467,7 @@
     <string name="pairing_cloud_retry">Create a new code</string>
     <string name="pairing_cloud_manual_url">To enter it manually, visit:</string>
     <string name="pairing_cloud_code_label">Then enter this 8-digit TV code:</string>
+    <string name="pairing_cloud_expires_in">Code expires in %1$s</string>
     <string name="pairing_setup_desc">Scan this code with your phone. The setup page sends your provider login to this TV and stores an encrypted copy in your private admin panel.</string>
     <string name="pairing_enter_code">Then enter this code on your phone</string>
     <string name="pairing_camera_fail">Camera won\'t scan it? Open this in any browser on your phone:</string>

@@ -61,6 +61,7 @@ fun PhonePairingScreen(
     var code by remember { mutableStateOf<String?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
     var ready by remember { mutableStateOf(false) }
+    var remainingSeconds by remember { mutableIntStateOf(10 * 60) }
 
     LaunchedEffect(retry) {
         url = null
@@ -68,6 +69,7 @@ fun PhonePairingScreen(
         code = null
         problem = null
         ready = false
+        remainingSeconds = 10 * 60
         val session = runCatching { client.startCloudSetup() }.getOrElse {
             problem = it.message ?: "No se pudo iniciar la configuración remota."
             return@LaunchedEffect
@@ -76,15 +78,22 @@ fun PhonePairingScreen(
         manualUrl = session.manualUrl
         code = session.code
         val deadline = System.currentTimeMillis() + 10 * 60_000L
+        var nextPollAt = 0L
         while (System.currentTimeMillis() < deadline) {
-            delay(2_000)
-            val result = client.pollCloudSetup(session)
-            if (result.error != null) continue
-            result.source?.let {
-                ready = true
-                latestOnReceived(it)
-                return@LaunchedEffect
+            val now = System.currentTimeMillis()
+            remainingSeconds = ((deadline - now + 999) / 1_000).toInt().coerceAtLeast(0)
+            if (now >= nextPollAt) {
+                val result = client.pollCloudSetup(session)
+                nextPollAt = System.currentTimeMillis() + 2_000
+                if (result.error == null) {
+                    result.source?.let {
+                        ready = true
+                        latestOnReceived(it)
+                        return@LaunchedEffect
+                    }
+                }
             }
+            delay(1_000)
         }
         problem = "El código venció. Genera uno nuevo para continuar."
         url = null
@@ -111,13 +120,27 @@ fun PhonePairingScreen(
                 }
             }
             url == null -> CircularProgressIndicator()
-            else -> Listening(url.orEmpty(), manualUrl.orEmpty(), code.orEmpty(), onCancel)
+            else -> Listening(
+                url = url.orEmpty(),
+                manualUrl = manualUrl.orEmpty(),
+                code = code.orEmpty(),
+                remainingSeconds = remainingSeconds,
+                onRegenerate = { retry++ },
+                onCancel = onCancel,
+            )
         }
     }
 }
 
 @Composable
-private fun Listening(url: String, manualUrl: String, code: String, onCancel: () -> Unit) {
+private fun Listening(
+    url: String,
+    manualUrl: String,
+    code: String,
+    remainingSeconds: Int,
+    onRegenerate: () -> Unit,
+    onCancel: () -> Unit,
+) {
     val qr = remember(url) { QrCodes.render(url, 600) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -147,8 +170,18 @@ private fun Listening(url: String, manualUrl: String, code: String, onCancel: ()
             Spacer(Modifier.height(10.dp))
             Text(stringResource(R.string.pairing_cloud_code_label), color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(code, fontSize = 40.sp, color = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.height(28.dp))
-            OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.pairing_type_on_tv)) }
+            Spacer(Modifier.height(8.dp))
+            val minutes = remainingSeconds / 60
+            val seconds = remainingSeconds % 60
+            Text(
+                stringResource(R.string.pairing_cloud_expires_in, "%d:%02d".format(minutes, seconds)),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(22.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = onRegenerate) { Text(stringResource(R.string.pairing_cloud_retry)) }
+                OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.pairing_type_on_tv)) }
+            }
         }
     }
 }

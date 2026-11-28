@@ -414,6 +414,7 @@
     <string name="pairing_cloud_retry">Generar un código nuevo</string>
     <string name="pairing_cloud_manual_url">Si no puedes escanear el QR, abre:</string>
     <string name="pairing_cloud_code_label">Luego ingresa este código de 8 dígitos:</string>
+    <string name="pairing_cloud_expires_in">El código vence en %1$s</string>
     <string name="pairing_setup_desc">Escanea este código con el teléfono. La página enviará los datos del proveedor al TV.</string>
     <string name="pairing_enter_code">Luego ingresa este código en tu teléfono</string>
     <string name="pairing_camera_fail">¿La cámara no lo escanea? Ábrelo en cualquier navegador de tu teléfono:</string>

@@ -35,7 +35,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,22 +44,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.opentv.BuildConfig
 import app.opentv.R
-import app.opentv.core.ServiceLocator
-import app.opentv.update.UpdateChecker
-import kotlinx.coroutines.launch
 
 /**
- * About: what this is, what version it is, and how to get involved. The update check here is the
- * manual counterpart to the automatic one — someone who just heard a fix landed can pull it now
- * instead of waiting for the periodic check.
+ * About: what this is, what version it is, and how to get involved.
  */
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var updateLine by remember { mutableStateOf<String?>(null) }
-    var checking by remember { mutableStateOf(false) }
-
     Column(
         Modifier
             .fillMaxSize()
@@ -77,37 +66,6 @@ fun AboutScreen(onBack: () -> Unit) {
 
         Section(stringResource(R.string.about_version)) {
             Text("OpenTV ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(
-                    enabled = !checking,
-                    onClick = {
-                        checking = true
-                        updateLine = null
-                        scope.launch {
-                            val graph = ServiceLocator.get(context)
-                            val update = runCatching {
-                                UpdateChecker(graph.httpClient, BuildConfig.VERSION_NAME).check()
-                            }.getOrNull()
-                            updateLine = when {
-                                update != null -> context.getString(R.string.about_update_available, update.versionName)
-                                else -> context.getString(R.string.about_up_to_date)
-                            }
-                            // Raise the shared update prompt right here — UpdateGate overlays every
-                            // screen, so the install dialog appears over About immediately.
-                            if (update != null) {
-                                app.opentv.update.UpdateHub.state.value =
-                                    app.opentv.update.UpdateUiState.Available(update)
-                            }
-                            checking = false
-                        }
-                    },
-                ) { Text(if (checking) stringResource(R.string.about_checking) else stringResource(R.string.about_check_updates)) }
-                updateLine?.let {
-                    Spacer(Modifier.width(16.dp))
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-                }
-            }
         }
 
         Spacer(Modifier.height(16.dp))

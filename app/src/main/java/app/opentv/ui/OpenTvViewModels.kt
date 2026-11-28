@@ -115,16 +115,22 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
     /** Saves, then immediately pulls the catalogue so the user sees channels, not a spinner. */
     fun saveAndSync(draft: Source, onDone: (Boolean) -> Unit = {}) {
         viewModelScope.launch {
-            _ui.value = _ui.value.copy(syncing = true, syncMessage = "Saving source…")
+            _ui.value = _ui.value.copy(
+                syncing = true,
+                syncMessage = getApplication<Application>().getString(R.string.onboarding_saving_source),
+            )
             val id = graph.sourceRepository.save(draft)
             val saved = graph.sourceRepository.byId(id)
             if (saved == null) {
-                _ui.value = _ui.value.copy(syncing = false, syncMessage = "Could not save source.")
+                _ui.value = _ui.value.copy(
+                    syncing = false,
+                    syncMessage = getApplication<Application>().getString(R.string.onboarding_save_source_failed),
+                )
                 onDone(false)
                 return@launch
             }
 
-            _ui.value = _ui.value.copy(syncMessage = "Loading channels…")
+            _ui.value = _ui.value.copy(syncMessage = getApplication<Application>().getString(R.string.onboarding_loading_channels))
             val now = System.currentTimeMillis()
             // Load live channels first and get the user watching straight away. Movies, series and
             // the guide are what make a big provider take minutes — they load in the background so
@@ -138,8 +144,10 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
                 is CatalogRepository.SyncResult.Success -> {
                     _ui.value = _ui.value.copy(
                         syncing = false,
-                        syncMessage = "Loaded ${result.channelCount} channels. The guide is " +
-                            "loading in the background; Movies and Shows load when you open them.",
+                        syncMessage = getApplication<Application>().getString(
+                            R.string.onboarding_channels_loaded,
+                            result.channelCount,
+                        ),
                     )
                     onDone(true)
                 }
@@ -148,17 +156,21 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
             // Background: the guide. Movies/series are pulled on demand from their own tabs, so
             // nothing the user hasn't asked for ever blocks the channels they can already watch.
             runCatching {
-                val summary = StatusBus.during("Building the TV guide…") {
+                val summary = StatusBus.during(
+                    getApplication<Application>().getString(R.string.onboarding_building_guide),
+                ) {
                     graph.epgRepository.syncAll(now)
                 }
                 _ui.value = _ui.value.copy(
                     syncMessage = when {
                         summary.channelsMatched > 0 ->
-                            "Guide ready — matched ${summary.channelsMatched} of " +
-                                "${summary.channelsTotal} channels."
+                            getApplication<Application>().getString(
+                                R.string.onboarding_guide_ready,
+                                summary.channelsMatched,
+                                summary.channelsTotal,
+                            )
                         else ->
-                            "Channels ready. No guide data matched yet — add a free guide " +
-                                "under Guide settings."
+                            getApplication<Application>().getString(R.string.onboarding_channels_ready_no_guide)
                     },
                 )
                 // Book any new series-link airings the fresh guide just revealed.
@@ -183,7 +195,10 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshAll() {
         viewModelScope.launch {
-            _ui.value = _ui.value.copy(syncing = true, syncMessage = "Refreshing…")
+            _ui.value = _ui.value.copy(
+                syncing = true,
+                syncMessage = getApplication<Application>().getString(R.string.onboarding_refreshing),
+            )
             val now = System.currentTimeMillis()
             var channels = 0
             var problems = 0
@@ -199,10 +214,18 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
             _ui.value = _ui.value.copy(
                 syncing = false,
                 syncMessage = if (problems == 0) {
-                    "Refreshed $channels channels, guide matched " +
-                        "${summary.channelsMatched} of ${summary.channelsTotal}."
+                    getApplication<Application>().getString(
+                        R.string.onboarding_refreshed,
+                        channels,
+                        summary.channelsMatched,
+                        summary.channelsTotal,
+                    )
                 } else {
-                    "Refreshed $channels channels, $problems problem(s) — see Guide settings."
+                    getApplication<Application>().getString(
+                        R.string.onboarding_refreshed_with_problems,
+                        channels,
+                        problems,
+                    )
                 },
             )
         }
@@ -967,7 +990,7 @@ class VodViewModel(app: Application) : AndroidViewModel(app) {
         }
 
         _vodLoading.value = true
-        val synced = StatusBus.during("Loading movies & shows…") {
+        val synced = StatusBus.during(getApplication<Application>().getString(R.string.vod_loading_catalogue)) {
             runCatching {
                 for (source in graph.sourceRepository.enabled()) {
                     graph.catalogRepository.syncVod(source, now)

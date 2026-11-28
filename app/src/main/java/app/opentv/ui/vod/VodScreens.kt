@@ -30,7 +30,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -118,6 +117,9 @@ fun MoviesScreen(
         // Weighted so the shelves fill the space under the fixed search + chips header, exactly and
         // unambiguously — the same reason Live TV weights its guide grid.
         Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (vodLoading && hasContent && browseCategory == null) {
+                LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
+            }
             when {
                 browseCategory != null -> MovieCategoryGrid(categoryMovies, viewModel, onOpenMovie)
                 !hasContent -> when {
@@ -196,6 +198,9 @@ fun SeriesScreen(
             onSelectCategory = { id -> browseCategory = id; viewModel.selectSeriesCategory(id) },
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (vodLoading && hasContent && browseCategory == null) {
+                LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
+            }
             when {
                 browseCategory != null -> SeriesCategoryGrid(categorySeries, onOpenSeries)
                 !hasContent -> when {
@@ -650,8 +655,11 @@ private fun EmptyVod(title: String, body: String) {
 @Composable
 private fun LoadingVod(message: String) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator()
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
+        ) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
             Spacer(Modifier.height(16.dp))
             Text(message, style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(8.dp))

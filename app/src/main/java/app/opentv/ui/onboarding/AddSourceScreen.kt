@@ -21,6 +21,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -43,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import app.opentv.R
 import app.opentv.data.model.Source
@@ -103,6 +106,7 @@ fun AddSourceScreen(
     var url by remember(existing?.id) { mutableStateOf(existing?.url ?: "") }
     var username by remember(existing?.id) { mutableStateOf(existing?.username ?: "") }
     var password by remember(existing?.id) { mutableStateOf(existing?.password ?: "") }
+    var revealPassword by remember(existing?.id) { mutableStateOf(false) }
     var mac by remember(existing?.id) { mutableStateOf(existing?.macAddress ?: "") }
     var epgUrl by remember(existing?.id) { mutableStateOf(existing?.epgUrl ?: "") }
     var showAdvanced by remember { mutableStateOf(false) }
@@ -111,21 +115,21 @@ fun AddSourceScreen(
     // Editing copies onto the existing row, so id, enabled state, live format and last-sync stamp
     // are preserved; a fresh add starts from a blank Source (id 0, so save() inserts).
     fun draft(): Source = (existing ?: Source(name = "", kind = kind, url = "")).copy(
-        name = name.ifBlank {
+        name = name.trim().ifBlank {
             if (kind == SourceKind.M3U) context.getString(R.string.onboarding_default_playlist_name)
             else context.getString(R.string.onboarding_default_provider_name)
         },
         kind = kind,
-        url = url,
-        username = username.takeIf { it.isNotBlank() },
-        password = password.takeIf { it.isNotBlank() },
-        macAddress = mac.takeIf { it.isNotBlank() },
-        epgUrl = epgUrl.takeIf { it.isNotBlank() },
-        userAgent = userAgent.ifBlank { Source.DEFAULT_USER_AGENT },
+        url = url.trim(),
+        username = username.trim().takeIf { it.isNotBlank() },
+        password = password.trim().takeIf { it.isNotBlank() },
+        macAddress = mac.trim().takeIf { it.isNotBlank() },
+        epgUrl = epgUrl.trim().takeIf { it.isNotBlank() },
+        userAgent = userAgent.trim().ifBlank { Source.DEFAULT_USER_AGENT },
     )
 
     val canSubmit = url.isNotBlank() && when (kind) {
-        SourceKind.XTREAM -> username.isNotBlank() && password.isNotBlank()
+        SourceKind.XTREAM -> username.trim().isNotBlank() && password.trim().isNotBlank()
         SourceKind.M3U -> true
         SourceKind.STALKER -> mac.isNotBlank()
     }
@@ -180,16 +184,51 @@ fun AddSourceScreen(
 
             OutlinedTextField(
                 value = name,
-                onValueChange = { name = it },
+                onValueChange = { name = it.trimEnd() },
                 label = { Text(stringResource(R.string.epg_name_optional)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(12.dp))
 
+            if (kind == SourceKind.XTREAM) {
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = username,
+                    onValueChange = { username = it.trimEnd() },
+                    label = { Text(stringResource(R.string.recset_field_username)) },
+                    trailingIcon = { PasteButton { username += it } },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it.trimEnd() },
+                    label = { Text(stringResource(R.string.recset_field_password)) },
+                    trailingIcon = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { revealPassword = !revealPassword }) {
+                                Icon(
+                                    if (revealPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                    contentDescription = stringResource(
+                                        if (revealPassword) R.string.recset_pw_hide else R.string.recset_pw_show,
+                                    ),
+                                )
+                            }
+                            PasteButton { password += it }
+                        }
+                    },
+                    singleLine = true,
+                    visualTransformation = if (revealPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
             OutlinedTextField(
                 value = url,
-                onValueChange = { url = it },
+                onValueChange = { url = it.trimEnd() },
                 label = {
                     Text(
                         when (kind) {
@@ -214,34 +253,11 @@ fun AddSourceScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            if (kind == SourceKind.XTREAM) {
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = username,
-                    onValueChange = { username = it },
-                    label = { Text(stringResource(R.string.recset_field_username)) },
-                    trailingIcon = { PasteButton { username += it } },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    label = { Text(stringResource(R.string.recset_field_password)) },
-                    trailingIcon = { PasteButton { password += it } },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
             if (kind == SourceKind.STALKER) {
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = mac,
-                    onValueChange = { mac = it },
+                    onValueChange = { mac = it.trimEnd() },
                     label = { Text(stringResource(R.string.onboarding_mac_address)) },
                     supportingText = { Text(stringResource(R.string.onboarding_mac_help)) },
                     trailingIcon = { PasteButton { mac += it } },
@@ -259,7 +275,7 @@ fun AddSourceScreen(
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = epgUrl,
-                    onValueChange = { epgUrl = it },
+                    onValueChange = { epgUrl = it.trimEnd() },
                     label = { Text(stringResource(R.string.onboarding_guide_url_optional)) },
                     supportingText = {
                         Text(stringResource(R.string.onboarding_guide_blank_help))
@@ -270,7 +286,7 @@ fun AddSourceScreen(
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = userAgent,
-                    onValueChange = { userAgent = it },
+                    onValueChange = { userAgent = it.trimEnd() },
                     label = { Text("User-Agent") },
                     supportingText = {
                         Text(stringResource(R.string.onboarding_user_agent_help))
@@ -344,7 +360,7 @@ fun AddSourceScreen(
 
 /**
  * A trailing "paste" affordance for a provider field: reads the system clipboard and appends it
- * via [onPaste]. A long Xtream URL or username is miserable to type on a d-pad, so this is exactly
+ * appended via [onPaste]. A long Xtream URL or username is miserable to type on a d-pad, so this is exactly
  * what the reporter asked for. Reads the same clipboard as the on-screen keyboard's Paste key; an
  * empty clipboard just shows a brief message rather than doing nothing silently.
  */
@@ -354,7 +370,7 @@ private fun PasteButton(onPaste: (String) -> Unit) {
     IconButton(
         onClick = {
             val pasted = readClipboardText(context)
-            if (pasted != null) onPaste(pasted)
+            if (pasted != null) onPaste(pasted.trim())
             else Toast.makeText(context, context.getString(R.string.kbd_clipboard_empty), Toast.LENGTH_SHORT).show()
         },
     ) {

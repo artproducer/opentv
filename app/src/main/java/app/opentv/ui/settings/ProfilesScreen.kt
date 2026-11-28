@@ -15,9 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -46,6 +49,7 @@ import app.opentv.ui.channels.OnScreenKeyboard
 @Composable
 fun ProfilesScreen(
     onBack: () -> Unit,
+    onLogout: () -> Unit,
     viewModel: ProfilesViewModel = viewModel(),
 ) {
     val profiles by viewModel.profiles.collectAsState()
@@ -53,6 +57,35 @@ fun ProfilesScreen(
 
     // null = list; NEW = adding; a positive id = renaming that profile.
     var editing by remember { mutableStateOf<Long?>(null) }
+    var confirmLogout by remember { mutableStateOf(false) }
+
+    if (confirmLogout) {
+        AlertDialog(
+            onDismissRequest = { confirmLogout = false },
+            title = { Text(stringResource(R.string.profiles_logout_title)) },
+            text = { Text(stringResource(R.string.profiles_logout_message)) },
+            confirmButton = {
+                Button(
+                    onClick = { confirmLogout = false; onLogout() },
+                    shape = RoundedCornerShape(percent = 50),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                ) {
+                    Text(stringResource(R.string.profiles_logout_confirm))
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { confirmLogout = false },
+                    shape = RoundedCornerShape(percent = 50),
+                ) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
+    }
 
     editing?.let { target ->
         NameEntry(
@@ -78,6 +111,21 @@ fun ProfilesScreen(
             Button(onClick = { editing = NEW }) { Text(stringResource(R.string.profiles_add)) }
             Spacer(Modifier.width(12.dp))
             OutlinedButton(onClick = onBack) { Text(stringResource(R.string.common_done)) }
+        }
+
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            OutlinedButton(
+                onClick = { confirmLogout = true },
+                shape = RoundedCornerShape(percent = 50),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error,
+                ),
+            ) {
+                Text(stringResource(R.string.profiles_logout))
+            }
         }
 
         Spacer(Modifier.height(20.dp))

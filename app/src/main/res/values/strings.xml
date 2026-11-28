@@ -290,6 +290,10 @@
     <string name="profiles_active">Active</string>
     <string name="profiles_use">Use</string>
     <string name="profiles_rename">Rename</string>
+    <string name="profiles_logout">Log out</string>
+    <string name="profiles_logout_title">Log out of IPTV?</string>
+    <string name="profiles_logout_message">This disconnects all IPTV providers and removes their saved login details and channel catalogues. Your profiles, downloads and recordings stay on this device.</string>
+    <string name="profiles_logout_confirm">Disconnect providers</string>
 
     <!-- ============================ Providers ============================ -->
     <string name="providers_add">Add provider</string>

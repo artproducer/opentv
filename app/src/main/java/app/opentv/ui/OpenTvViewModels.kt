@@ -183,6 +183,16 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { graph.catalogRepository.deleteSource(source.id) }
     }
 
+    /** Disconnect every configured IPTV source and remove its stored credentials and catalogue. */
+    fun logout(onDone: () -> Unit) {
+        viewModelScope.launch {
+            _ui.value.sources.forEach { source ->
+                graph.catalogRepository.deleteSource(source.id)
+            }
+            onDone()
+        }
+    }
+
     /**
      * Change an Xtream source's live-stream container. The repository rewrites the source's live
      * channel URLs in place, so the switch takes effect without a re-sync; the observed source list
@@ -949,6 +959,11 @@ class VodViewModel(app: Application) : AndroidViewModel(app) {
     val vodLoading: StateFlow<Boolean> = _vodLoading.asStateFlow()
 
     @Volatile private var vodRequested = false
+
+    fun resetAfterLogout() {
+        vodRequested = false
+        loadedHomeFeeds = null
+    }
 
     /** How long a fetched VOD catalogue is trusted before a warm launch re-syncs it. */
     private val VOD_TTL_MILLIS = 12L * 60 * 60 * 1000  // 12 hours

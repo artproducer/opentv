@@ -425,6 +425,14 @@ private fun OpenTvApp(isTelevision: Boolean) {
                 ProfilesScreen(
                     viewModel = profilesViewModel,
                     onBack = { navController.popBackStack() },
+                    onLogout = {
+                        sourcesViewModel.logout {
+                            vodViewModel.resetAfterLogout()
+                            navController.navigate(Routes.ADD_SOURCE) {
+                                popUpTo(Routes.HOME) { inclusive = true }
+                            }
+                        }
+                    },
                 )
             }
 

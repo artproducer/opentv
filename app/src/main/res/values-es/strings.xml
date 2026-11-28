@@ -255,6 +255,10 @@
     <string name="profiles_active">Activo</string>
     <string name="profiles_use">Usar</string>
     <string name="profiles_rename">Cambiar nombre</string>
+    <string name="profiles_logout">Cerrar sesión</string>
+    <string name="profiles_logout_title">¿Cerrar sesión de IPTV?</string>
+    <string name="profiles_logout_message">Se desconectarán todos los proveedores IPTV y se eliminarán sus credenciales y catálogos guardados. Tus perfiles, descargas y grabaciones permanecerán en este dispositivo.</string>
+    <string name="profiles_logout_confirm">Desconectar proveedores</string>
     <string name="providers_add">Agregar proveedor</string>
     <string name="providers_empty">Todavía no hay proveedores. Agrega el servicio IPTV que ya pagas para empezar.</string>
     <string name="providers_remove_confirm">¿Quitar?</string>

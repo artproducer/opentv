@@ -565,11 +565,19 @@ fun PlayerScreen(
         }
     }
 
+    // Consume the matching KeyUp when OK is pressed just to reveal the control bar, so releasing OK
+    // doesn't immediately click the newly-focused Pause button.
+    var swallowNextSelectKeyUp by remember { mutableStateOf(false) }
+
     Box(
         Modifier
             .fillMaxSize()
             .background(Color.Black)
             .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyUp && swallowNextSelectKeyUp && isSelectKey(event.key)) {
+                    swallowNextSelectKeyUp = false
+                    return@onPreviewKeyEvent true
+                }
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val digit = keyToDigit(event.key)
                 when {
@@ -616,7 +624,11 @@ fun PlayerScreen(
                     event.key == Key.DirectionRight -> {
                         if (variants.size > 1) { reveal(); panel = Panel.QUALITY }; true
                     }
-                    else -> { reveal(); true }
+                    else -> {
+                        if (isSelectKey(event.key)) swallowNextSelectKeyUp = true
+                        reveal()
+                        true
+                    }
                 }
             }
             .focusRequester(rootFocus)

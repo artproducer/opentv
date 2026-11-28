@@ -213,7 +213,13 @@ private fun OpenTvApp(isTelevision: Boolean) {
     val sourcesUi by sourcesViewModel.ui.collectAsState()
     val profiles by profilesViewModel.profiles.collectAsState()
     val activeProfileId by profilesViewModel.activeProfileId.collectAsState()
-    val activeProfileName = profiles.firstOrNull { it.id == activeProfileId }?.name ?: "Me"
+    val defaultProfileName = stringResource(R.string.profiles_default_name)
+    val activeProfile = profiles.firstOrNull { it.id == activeProfileId }
+    val activeProfileName = when {
+        activeProfile == null -> defaultProfileName
+        activeProfile.id == 1L && activeProfile.name == "Me" -> defaultProfileName
+        else -> activeProfile.name
+    }
 
     // Until the saved sources have loaded from the database, we cannot tell a first run from a
     // returning user — and guessing "first run" drops a returning user on the setup screen and

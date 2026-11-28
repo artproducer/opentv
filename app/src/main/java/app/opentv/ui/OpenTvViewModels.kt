@@ -1245,7 +1245,8 @@ class ProfilesViewModel(app: Application) : AndroidViewModel(app) {
         // Fresh installs create the table empty (no migration runs), so seed the default profile.
         viewModelScope.launch {
             if (graph.profiles.all().isEmpty()) {
-                graph.profiles.insert(Profile(name = "Me", createdAtMillis = 0))
+                val defaultName = getApplication<Application>().getString(R.string.profiles_default_name)
+                graph.profiles.insert(Profile(name = defaultName, createdAtMillis = 0))
             }
         }
     }

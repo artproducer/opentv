@@ -15,17 +15,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,6 +36,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.opentv.R
 import app.opentv.ui.ProfilesViewModel
+import app.opentv.ui.TvOutlinedButton
+import app.opentv.ui.TvPrimaryButton
+import app.opentv.ui.TvTextButton
 import app.opentv.ui.channels.OnScreenKeyboard
 
 /**
@@ -54,6 +53,7 @@ fun ProfilesScreen(
 ) {
     val profiles by viewModel.profiles.collectAsState()
     val activeId by viewModel.activeProfileId.collectAsState()
+    val defaultProfileName = stringResource(R.string.profiles_default_name)
 
     // null = list; NEW = adding; a positive id = renaming that profile.
     var editing by remember { mutableStateOf<Long?>(null) }
@@ -65,9 +65,8 @@ fun ProfilesScreen(
             title = { Text(stringResource(R.string.profiles_logout_title)) },
             text = { Text(stringResource(R.string.profiles_logout_message)) },
             confirmButton = {
-                Button(
+                TvPrimaryButton(
                     onClick = { confirmLogout = false; onLogout() },
-                    shape = RoundedCornerShape(percent = 50),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError,
@@ -77,10 +76,7 @@ fun ProfilesScreen(
                 }
             },
             dismissButton = {
-                OutlinedButton(
-                    onClick = { confirmLogout = false },
-                    shape = RoundedCornerShape(percent = 50),
-                ) {
+                TvOutlinedButton(onClick = { confirmLogout = false }) {
                     Text(stringResource(R.string.common_cancel))
                 }
             },
@@ -88,8 +84,14 @@ fun ProfilesScreen(
     }
 
     editing?.let { target ->
+        val existing = profiles.firstOrNull { it.id == target }
+        val initialName = when {
+            target == NEW || existing == null -> ""
+            existing.id == 1L && existing.name == "Me" -> defaultProfileName
+            else -> existing.name
+        }
         NameEntry(
-            initial = if (target == NEW) "" else profiles.firstOrNull { it.id == target }?.name.orEmpty(),
+            initial = initialName,
             heading = if (target == NEW) stringResource(R.string.profiles_new_heading) else stringResource(R.string.profiles_rename_heading),
             onCancel = { editing = null },
             onSave = { name ->
@@ -108,17 +110,17 @@ fun ProfilesScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.profiles_title), style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.weight(1f))
-            OutlinedButton(
+            TvOutlinedButton(
                 onClick = { confirmLogout = true },
-                shape = RoundedCornerShape(percent = 50),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                contentColor = MaterialTheme.colorScheme.error,
+                focusedContainerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.28f),
             ) {
                 Text(stringResource(R.string.profiles_logout))
             }
             Spacer(Modifier.width(12.dp))
-            Button(onClick = { editing = NEW }) { Text(stringResource(R.string.profiles_add)) }
+            TvPrimaryButton(onClick = { editing = NEW }) { Text(stringResource(R.string.profiles_add)) }
             Spacer(Modifier.width(12.dp))
-            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.common_done)) }
+            TvOutlinedButton(onClick = onBack) { Text(stringResource(R.string.common_done)) }
         }
 
         Spacer(Modifier.height(20.dp))
@@ -129,14 +131,16 @@ fun ProfilesScreen(
         ) {
             items(profiles, key = { it.id }) { profile ->
                 val active = profile.id == activeId
+                val displayName = if (profile.id == 1L && profile.name == "Me") defaultProfileName else profile.name
                 Card {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(
-                                profile.name,
+                                displayName,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -149,11 +153,14 @@ fun ProfilesScreen(
                             }
                         }
                         if (!active) {
-                            TextButton(onClick = { viewModel.select(profile.id) }) { Text(stringResource(R.string.profiles_use)) }
+                            TvTextButton(onClick = { viewModel.select(profile.id) }) { Text(stringResource(R.string.profiles_use)) }
                         }
-                        TextButton(onClick = { editing = profile.id }) { Text(stringResource(R.string.profiles_rename)) }
+                        TvTextButton(onClick = { editing = profile.id }) { Text(stringResource(R.string.profiles_rename)) }
                         if (profile.id != 1L) {
-                            TextButton(onClick = { viewModel.remove(profile.id) }) { Text(stringResource(R.string.common_remove)) }
+                            TvTextButton(
+                                onClick = { viewModel.remove(profile.id) },
+                                contentColor = MaterialTheme.colorScheme.error,
+                            ) { Text(stringResource(R.string.common_remove)) }
                         }
                     }
                 }
@@ -184,9 +191,9 @@ private fun NameEntry(
                 color = MaterialTheme.colorScheme.primary,
             )
             Spacer(Modifier.weight(1f))
-            Button(enabled = name.isNotBlank(), onClick = { onSave(name) }) { Text(stringResource(R.string.common_save)) }
+            TvPrimaryButton(enabled = name.isNotBlank(), onClick = { onSave(name) }) { Text(stringResource(R.string.common_save)) }
             Spacer(Modifier.width(12.dp))
-            OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) }
+            TvOutlinedButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) }
         }
         Spacer(Modifier.height(24.dp))
         OnScreenKeyboard(

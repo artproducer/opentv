@@ -295,6 +295,7 @@
     <string name="parental_unlock">Unlock</string>
 
     <!-- ============================ Profiles ============================ -->
+    <string name="profiles_default_name">Me</string>
     <string name="profiles_new_heading">New profile name</string>
     <string name="profiles_rename_heading">Rename profile</string>
     <string name="profiles_title">Who\'s watching?</string>

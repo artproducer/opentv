@@ -260,6 +260,7 @@
     <string name="parental_enter_pin">Ingresa el PIN</string>
     <string name="parental_wrong_pin">PIN incorrecto.</string>
     <string name="parental_unlock">Desbloquear</string>
+    <string name="profiles_default_name">Yo</string>
     <string name="profiles_new_heading">Nombre del nuevo perfil</string>
     <string name="profiles_rename_heading">Cambiar nombre del perfil</string>
     <string name="profiles_title">¿Quién está viendo?</string>

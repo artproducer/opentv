@@ -18,10 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +42,8 @@ import app.opentv.R
 import app.opentv.control.RemoteControlClient
 import app.opentv.data.model.Source
 import app.opentv.pairing.QrCodes
+import app.opentv.ui.TvOutlinedButton
+import app.opentv.ui.TvPrimaryButton
 import kotlinx.coroutines.delay
 
 /** Displays a one-use web setup link and waits for the phone to submit provider credentials. */
@@ -61,22 +61,26 @@ fun PhonePairingScreen(
     var code by remember { mutableStateOf<String?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
     var ready by remember { mutableStateOf(false) }
+    var regenerating by remember { mutableStateOf(false) }
     var remainingSeconds by remember { mutableIntStateOf(10 * 60) }
 
     LaunchedEffect(retry) {
-        url = null
-        manualUrl = null
-        code = null
+        val hadSession = url != null
+        if (hadSession) {
+            regenerating = true
+        }
         problem = null
         ready = false
-        remainingSeconds = 10 * 60
         val session = runCatching { client.startCloudSetup() }.getOrElse {
+            regenerating = false
             problem = it.message ?: "No se pudo iniciar la configuración remota."
             return@LaunchedEffect
         }
         url = session.url
         manualUrl = session.manualUrl
         code = session.code
+        remainingSeconds = 10 * 60
+        regenerating = false
         val deadline = System.currentTimeMillis() + 10 * 60_000L
         var nextPollAt = 0L
         while (System.currentTimeMillis() < deadline) {
@@ -114,9 +118,9 @@ fun PhonePairingScreen(
                 Spacer(Modifier.height(10.dp))
                 Text(problem.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(24.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = { retry++ }) { Text(stringResource(R.string.pairing_cloud_retry)) }
-                    OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.pairing_type_on_tv)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    TvPrimaryButton(onClick = { retry++ }) { Text(stringResource(R.string.pairing_cloud_retry)) }
+                    TvOutlinedButton(onClick = onCancel) { Text(stringResource(R.string.pairing_type_on_tv)) }
                 }
             }
             url == null -> CircularProgressIndicator()
@@ -125,7 +129,8 @@ fun PhonePairingScreen(
                 manualUrl = manualUrl.orEmpty(),
                 code = code.orEmpty(),
                 remainingSeconds = remainingSeconds,
-                onRegenerate = { retry++ },
+                regenerating = regenerating,
+                onRegenerate = { if (!regenerating) retry++ },
                 onCancel = onCancel,
             )
         }
@@ -138,6 +143,7 @@ private fun Listening(
     manualUrl: String,
     code: String,
     remainingSeconds: Int,
+    regenerating: Boolean,
     onRegenerate: () -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -146,13 +152,25 @@ private fun Listening(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(48.dp),
     ) {
-        if (qr != null) {
-            Image(
-                bitmap = qr.asImageBitmap(),
-                contentDescription = stringResource(R.string.pairing_qr_desc),
-                modifier = Modifier.size(300.dp).clip(RoundedCornerShape(16.dp))
-                    .background(Color.White).padding(12.dp),
-            )
+        Box(
+            modifier = Modifier.size(300.dp).clip(RoundedCornerShape(16.dp)).background(Color.White),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (qr != null) {
+                Image(
+                    bitmap = qr.asImageBitmap(),
+                    contentDescription = stringResource(R.string.pairing_qr_desc),
+                    modifier = Modifier.fillMaxSize().padding(12.dp),
+                )
+            }
+            if (regenerating) {
+                Box(
+                    modifier = Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.78f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(color = Color.Black)
+                }
+            }
         }
         Column(Modifier.widthIn(max = 560.dp)) {
             Text(stringResource(R.string.pairing_cloud_setup_title), style = MaterialTheme.typography.displaySmall)
@@ -163,8 +181,6 @@ private fun Listening(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(20.dp))
-            Text(stringResource(R.string.pairing_cloud_waiting), color = MaterialTheme.colorScheme.primary, fontSize = 22.sp)
-            Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.pairing_cloud_manual_url), color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(manualUrl, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(10.dp))
@@ -178,9 +194,13 @@ private fun Listening(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(22.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = onRegenerate) { Text(stringResource(R.string.pairing_cloud_retry)) }
-                OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.pairing_type_on_tv)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                TvPrimaryButton(onClick = onRegenerate, enabled = !regenerating) {
+                    Text(stringResource(R.string.pairing_cloud_retry))
+                }
+                TvOutlinedButton(onClick = onCancel) {
+                    Text(stringResource(R.string.pairing_type_on_tv))
+                }
             }
         }
     }

@@ -199,6 +199,9 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
             _ui.value.sources.forEach { source ->
                 graph.catalogRepository.deleteSource(source.id)
             }
+            viewModelScope.launch {
+                runCatching { app.opentv.control.RemoteControlClient(getApplication()).notifyLogout() }
+            }
             onDone()
         }
     }

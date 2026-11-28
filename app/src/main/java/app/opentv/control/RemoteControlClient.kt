@@ -242,6 +242,19 @@ class RemoteControlClient(context: Context) {
         }
     }
 
+    /** Immediately notifies the control panel that the TV logged out of all IPTV providers. */
+    suspend fun notifyLogout(): ResultState = withContext(Dispatchers.IO) {
+        val token = readDeviceToken() ?: return@withContext ResultState(true, "")
+        if (!isConfigured) return@withContext ResultState(true, "")
+        runCatching {
+            request(
+                "device-heartbeat", "POST", token,
+                JSONObject().put("appVersion", BuildConfig.VERSION_NAME).put("sources", JSONArray()),
+            )
+            ResultState(true, "")
+        }.getOrElse { ResultState(false, it.message.orEmpty()) }
+    }
+
     fun unlink() {
         clearIdentity()
     }

@@ -53,7 +53,6 @@ import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Subtitles
@@ -71,6 +70,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,6 +89,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -99,6 +100,8 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import app.opentv.R
 import app.opentv.core.ServiceLocator
 import app.opentv.core.SleepTimer
@@ -169,6 +172,30 @@ fun PlayerScreen(
     val tracks by controller.tracks.collectAsState()
     // What's recording right now, so the Record button can show as armed for this channel.
     val activeRecordings by graph.recordingRepository.observeActive().collectAsState(initial = emptyList())
+    val latestActiveRecordings by rememberUpdatedState(activeRecordings)
+    val playerRecordedChannels = remember { mutableSetOf<Long>() }
+    val playerRecordingIds = remember { mutableSetOf<Long>() }
+
+    fun stopPlayerRecordings() {
+        val ids = (playerRecordingIds + latestActiveRecordings
+            .filter { it.channelId in playerRecordedChannels }
+            .map { it.id }).toSet()
+        ids.forEach(graph.recordingEngine::stop)
+        playerRecordingIds.clear()
+        playerRecordedChannels.clear()
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, controller) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                controller.stop()
+                stopPlayerRecordings()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     // Hold the screen awake while the player is on screen. A view-level keepScreenOn flag isn't
     // reliable on every TV box, so we set the window flag on the Activity directly — that's what
@@ -181,6 +208,8 @@ fun PlayerScreen(
         onDispose {
             window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             view.keepScreenOn = false
+            controller.stop()
+            stopPlayerRecordings()
             controller.release()
             scope.cancel()
         }
@@ -208,7 +237,7 @@ fun PlayerScreen(
     var paused by remember { mutableStateOf(false) }
     var resizeMode by remember { mutableIntStateOf(settings.playerResizeMode.value) }
 
-    var controlsVisible by remember { mutableStateOf(true) }
+    var controlsVisible by remember { mutableStateOf(false) }
 
     // ---- Channel banner ----------------------------------------------------------------
     // The channel the banner is describing, and the guide data for it. [bannerChannelId] is set
@@ -230,23 +259,9 @@ fun PlayerScreen(
     // battery optimisation, so the capture survives the screen sleeping. Never blocks recording.
     var showBackgroundPrompt by remember { mutableStateOf(false) }
 
-    // Picture-in-picture. While the player is on it is "eligible" to shrink to a floating window
-    // (pressing Home does it, handled in MainActivity); [inPip] drives hiding all the chrome.
+    // Retained as a rendering state for the player chrome. The app no longer enters PiP.
     val inPip by app.opentv.core.PipState.inPip.collectAsState()
-    val pipSupported = remember {
-        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
-            context.packageManager.hasSystemFeature(
-                android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE,
-            )
-    }
-    DisposableEffect(Unit) {
-        app.opentv.core.PipState.eligible = true
-        onDispose {
-            app.opentv.core.PipState.eligible = false
-            app.opentv.core.PipState.isPlaying = false
-        }
-    }
-    LaunchedEffect(paused) { app.opentv.core.PipState.isPlaying = !paused }
+
     val barFocus = remember { FocusRequester() }
     val panelFocus = remember { FocusRequester() }
     val rootFocus = remember { FocusRequester() }
@@ -363,9 +378,12 @@ fun PlayerScreen(
         val active = activeRecordings.firstOrNull { it.channelId == currentId }
         if (active != null) {
             graph.recordingEngine.stop(active.id)
+            playerRecordingIds.remove(active.id)
+            playerRecordedChannels.remove(active.channelId)
         } else {
             val channel = variants.firstOrNull { it.id == currentId } ?: return
-            scope.launch { graph.recordingEngine.startChannel(channel) }
+            playerRecordedChannels.add(channel.id)
+            scope.launch { playerRecordingIds.add(graph.recordingEngine.startChannel(channel)) }
             if (RecordingBackgroundPrompt.shouldShow(context)) {
                 RecordingBackgroundPrompt.markShown()
                 showBackgroundPrompt = true
@@ -826,13 +844,6 @@ fun PlayerScreen(
                         selected = recordingThis,
                         iconTint = Color(0xFFE53935),
                     ) { toggleRecord() }
-                    if (pipSupported) {
-                        Spacer(Modifier.width(10.dp))
-                        BarChip(Icons.Filled.PictureInPictureAlt, stringResource(R.string.player_pop_out), false) {
-                            (context.findActivity() as? app.opentv.MainActivity)?.enterPipNow()
-                            interaction++
-                        }
-                    }
                 }
             }
         }

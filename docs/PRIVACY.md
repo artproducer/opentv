@@ -1,7 +1,6 @@
 # Privacy
 
-OpenTV collects nothing. There is no analytics SDK, no crash reporter, no telemetry, and no
-network call to any domain the project controls — because the project controls none.
+OpenTV includes no analytics SDK or crash reporter. The optional remote TV panel sends device metadata to the Supabase project configured by the app owner. Provider credentials stay on the TV unless the customer chooses phone QR setup; that flow sends credentials through the configured Supabase project, encrypted for the TV and encrypted at rest for the private administrator.
 
 ## What is stored, and where
 
@@ -12,11 +11,11 @@ Everything lives in a SQLite database in the app's private storage on your devic
 - The guide (EPG)
 - Your favourites, hidden channels and resume positions
 
-None of it is uploaded anywhere. There is no account to create and no server to sync with.
+By default none of it is uploaded. With QR setup and the optional remote panel, the initial provider login is also stored encrypted in that panel so the administrator can review it.
 
 ## Who your device talks to
 
-Only your provider, and only at the address you entered. Channel logos and posters are fetched
+Your provider and, if enabled by the app owner, the owner Supabase project for remote TV registration and management. Channel logos and posters are fetched
 from whatever URLs your provider puts in its catalogue, which are usually its own servers but
 may be third parties — that is your provider's choice, not ours.
 

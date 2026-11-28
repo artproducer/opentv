@@ -104,6 +104,9 @@ object ManagerPage {
           .field select { width:100%; padding:11px 12px; font-size:16px; background:var(--bg); color:var(--text);
                           border:1px solid var(--line); border-radius:9px; }
           .field select:focus { outline:none; border-color:var(--accent); }
+          :focus-visible { outline:4px solid var(--accent); outline-offset:3px; }
+          .language { display:flex; align-items:center; justify-content:flex-end; gap:8px; margin:0 0 12px; color:var(--muted); font-size:.85rem; }
+          .language label { margin:0; }
           /* `.field { display:block }` above would otherwise override the [hidden] attribute, leaving
              a type's irrelevant fields (e.g. username/password on a Stalker portal) on screen. */
           .field[hidden] { display:none; }
@@ -112,6 +115,9 @@ object ManagerPage {
         <body>
           <div class="wrap">
             <header>
+              <div class="language"><label for="pageLanguage" data-en="Language">Language</label>
+                <select id="pageLanguage" aria-label="Language"><option value="en">English</option><option value="es">Español</option></select>
+              </div>
               <h1>OpenTV — manage channels</h1>
               <p class="hint">Changes apply to your TV the moment you make them.</p>
             </header>
@@ -194,10 +200,60 @@ object ManagerPage {
           var channels = [];          // rows currently shown, in display order
 
           var el = function(id){ return document.getElementById(id); };
+          var spanish = {
+            'Language':'Idioma','OpenTV — manage channels':'OpenTV — administrar canales',
+            'Changes apply to your TV the moment you make them.':'Los cambios aparecen en tu televisor al instante.',
+            'Add a provider':'Agregar proveedor','Add an Xtream, M3U or Stalker portal from here — a real keyboard beats the TV remote. Your login stays on the TV.':'Agrega un portal Xtream, M3U o Stalker desde aquí. Es más fácil con un teclado; tus credenciales se guardan en el televisor.',
+            'Type':'Tipo','Xtream Codes login':'Acceso Xtream Codes','M3U playlist URL':'URL de lista M3U','Stalker portal':'Portal Stalker',
+            'Name (optional)':'Nombre (opcional)','My provider':'Mi proveedor','Server address':'Dirección del servidor','Username':'Usuario','Password':'Contraseña','MAC address':'Dirección MAC',
+            'Add & load channels':'Agregar y cargar canales','Test':'Probar','Recording to NAS (SMB)':'Grabar en NAS (SMB)',
+            'Point recordings at a network drive. Saved straight to your TV — the password stays on the TV.':'Guarda las grabaciones en una unidad de red. La contraseña se conserva en el televisor.',
+            'Server (IP address)':'Servidor (dirección IP)','Share':'Recurso compartido','Folder (optional)':'Carpeta (opcional)','record':'grabaciones',
+            '(leave blank)':'(déjalo vacío)','Save & use NAS':'Guardar y usar NAS','Test connection':'Probar conexión',
+            'Filter categories…':'Filtrar categorías…','Categories':'Categorías','Tap a name to rename. Star to favourite, eye to hide, arrows to reorder.':'Toca un nombre para cambiarlo. Usa la estrella para favoritos, el ojo para ocultar y las flechas para ordenar.',
+            'All sources':'Todas las fuentes','No categories match that.':'Ninguna categoría coincide.','No channels yet — add a provider above to get started.':'Aún no hay canales. Agrega un proveedor para comenzar.',
+            'No channels in this category.':'No hay canales en esta categoría.','No. ':'N.º ','Hidden':'Oculto','Favourite':'Favorito','Favourited':'Agregado a favoritos','Unfavourited':'Quitado de favoritos',
+            'Hidden — tap to show':'Oculto — toca para mostrar','Showing — tap to hide':'Visible — toca para ocultar','Move up':'Subir','Move down':'Bajar',
+            'Hidden from the guide':'Oculto en la guía','Showing in the guide':'Visible en la guía','Renamed':'Nombre actualizado',"Couldn't save the name.":'No se pudo guardar el nombre.','Order saved':'Orden guardado',
+            "Couldn't reach the TV — still on the same wifi?":'No se pudo conectar con el televisor. ¿Sigues en la misma red wifi?',
+            'Connected to the NAS — recordings will save there. ✓':'Conectado al NAS; las grabaciones se guardarán allí. ✓',
+            "Couldn't reach the NAS: ":'No se pudo conectar con el NAS: ','check the details':'revisa los datos','Server and share are required.':'Debes indicar el servidor y el recurso compartido.',
+            'Saving & testing…':'Guardando y probando…','Testing…':'Probando…','Playlist URL':'URL de la lista','Portal URL':'URL del portal',
+            'Enter the URL.':'Ingresa la URL.','Username and password are required.':'Ingresa el usuario y la contraseña.','A MAC address is required.':'Debes indicar una dirección MAC.',
+            'Looks good.':'Todo parece correcto.','Test failed':'La prueba falló','Adding & loading channels…':'Agregando y cargando canales…',
+            'Added — ':'Agregado — ',' channels loaded.':' canales cargados.','Could not add the provider':'No se pudo agregar el proveedor',
+            'This page is served by your television, over your own network — there is no OpenTV account and no OpenTV server. Nothing you change here leaves your home.':'Esta página la sirve tu televisor en tu red local. No hay una cuenta ni un servidor de OpenTV; los cambios no salen de tu hogar.'
+          };
+          function translateText(value){ return pageLanguage === 'es' ? (spanish[value] || value) : value; }
+          function applyPageLanguage(lang){
+            pageLanguage = lang === 'es' ? 'es' : 'en';
+            document.documentElement.lang = pageLanguage;
+            var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            while(walker.nextNode()){
+              var node = walker.currentNode;
+              if(node.parentElement && node.parentElement.closest('script,style,option')) continue;
+              if(node.__englishText === undefined) node.__englishText = node.nodeValue;
+              node.nodeValue = translateText(node.__englishText);
+            }
+            document.querySelectorAll('[placeholder],[title],[aria-label]').forEach(function(node){
+              ['placeholder','title','aria-label'].forEach(function(attr){
+                if(!node.hasAttribute(attr)) return;
+                var key = '__english_' + attr;
+                if(node[key] === undefined) node[key] = node.getAttribute(attr);
+                node.setAttribute(attr, translateText(node[key]));
+              });
+            });
+            el('pageLanguage').value = pageLanguage;
+            try { localStorage.setItem('opentv-language', pageLanguage); } catch (_) {}
+          }
+          var pageLanguage = 'en';
+          el('pageLanguage').addEventListener('change', function(){ applyPageLanguage(this.value); });
+          try { pageLanguage = localStorage.getItem('opentv-language') || navigator.language.slice(0,2) || 'en'; } catch (_) {}
+          applyPageLanguage(pageLanguage);
           var statusTimer = null;
           function setStatus(msg, kind){
             var s = el('status');
-            s.textContent = msg;
+            s.textContent = translateText(msg);
             s.className = 'show ' + (kind || '');
             if (statusTimer) clearTimeout(statusTimer);
             statusTimer = setTimeout(function(){ s.className = kind || ''; }, 2600);
@@ -227,7 +283,7 @@ object ManagerPage {
               renderCategories();
             } catch (e) {
               el('catList').innerHTML = '';
-              var d = el('catEmpty'); d.hidden = false; d.textContent = UNREACH;
+              var d = el('catEmpty'); d.hidden = false; d.textContent = translateText(UNREACH);
             }
           }
 
@@ -259,7 +315,7 @@ object ManagerPage {
             var empty = el('catEmpty');
             if (cats.length === 0) {
               empty.hidden = false;
-              empty.textContent = (meta.categories && meta.categories.length) ? 'No categories match that.' : 'No channels yet — add a provider above to get started.';
+              empty.textContent = translateText((meta.categories && meta.categories.length) ? 'No categories match that.' : 'No channels yet — add a provider above to get started.');
               return;
             }
             empty.hidden = true;
@@ -289,7 +345,7 @@ object ManagerPage {
               channels = await getJson('/channels?cat=' + encodeURIComponent(cat.id) + '&source=' + cat.sourceId);
               renderChannels();
             } catch (e) {
-              empty.hidden = false; empty.textContent = UNREACH;
+              empty.hidden = false; empty.textContent = translateText(UNREACH);
             }
           }
 
@@ -303,7 +359,7 @@ object ManagerPage {
             var listEl = el('chanList');
             listEl.innerHTML = '';
             var empty = el('chanEmpty');
-            if (!channels.length) { empty.hidden = false; empty.textContent = 'No channels in this category.'; return; }
+            if (!channels.length) { empty.hidden = false; empty.textContent = translateText('No channels in this category.'); return; }
             empty.hidden = true;
             channels.forEach(function(c, i){ listEl.appendChild(buildRow(c, i)); });
           }

@@ -46,7 +46,7 @@ So OpenTV stores everything on the device, in SQLite. The consequences are accep
 And what is bought with it:
 
 - The app costs nothing to run, so it cannot be switched off.
-- Provider credentials never leave the device. Nobody has to trust the maintainers with them.
+- Provider credentials stay on-device for ordinary setup. In the optional owner-operated remote panel flow, phone-entered credentials are sent encrypted to the TV and stored encrypted for the panel administrator, who can reveal them after signing in.
 - It works with no internet connection to anything except your own provider.
 
 If multi-device setup becomes painful enough, the answer is **export/import of a settings file**

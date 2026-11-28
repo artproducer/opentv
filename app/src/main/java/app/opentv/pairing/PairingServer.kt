@@ -196,7 +196,7 @@ class PairingServer(private val scope: CoroutineScope) {
 
         when {
             method == "GET" -> output.write(
-                PairingHttp.httpResponse("200 OK", "text/html", PairingPage.form(token, null)),
+                PairingHttp.httpResponse("200 OK", "text/html", PairingPage.form(token, null, query["lang"].orEmpty())),
             )
 
             method == "POST" && path.startsWith("/submit") -> handleSubmit(output, body)
@@ -209,6 +209,7 @@ class PairingServer(private val scope: CoroutineScope) {
 
     private fun handleSubmit(output: java.io.OutputStream, body: String) {
         val form = PairingHttp.parseFormEncoded(body)
+        val language = form["lang"].orEmpty()
 
         val code = form["code"].orEmpty().filter { it.isDigit() }
         if (!PairingHttp.secretsMatch(code, confirmCode)) {
@@ -221,6 +222,7 @@ class PairingServer(private val scope: CoroutineScope) {
                         PairingPage.message(
                             "Too many attempts",
                             "Start pairing again on the TV to get a new code.",
+                            language,
                         ),
                     ),
                 )
@@ -236,6 +238,7 @@ class PairingServer(private val scope: CoroutineScope) {
                         token,
                         "That code doesn't match the one on the TV. " +
                             "${MAX_CODE_ATTEMPTS - wrongCodeAttempts} attempts left.",
+                        language,
                     ),
                 ),
             )
@@ -249,7 +252,7 @@ class PairingServer(private val scope: CoroutineScope) {
                 PairingHttp.httpResponse(
                     "200 OK",
                     "text/html",
-                    PairingPage.form(token, "Please fill in the server address."),
+                    PairingPage.form(token, "Please fill in the server address.", language),
                 ),
             )
             return
@@ -273,6 +276,7 @@ class PairingServer(private val scope: CoroutineScope) {
                 PairingPage.message(
                     "Sent to your TV",
                     "You can put your phone down — the rest happens on the telly.",
+                    language,
                 ),
             ),
         )

@@ -16,6 +16,17 @@ android {
         targetSdk = 35
         versionCode = 24
         versionName = "0.13.0"
+        val controlUrl = providers.gradleProperty("opentvSupabaseUrl")
+            .orElse(providers.environmentVariable("OPENTV_SUPABASE_URL")).getOrElse("")
+        val controlAnonKey = providers.gradleProperty("opentvSupabaseAnonKey")
+            .orElse(providers.environmentVariable("OPENTV_SUPABASE_ANON_KEY")).getOrElse("")
+        val controlSetupUrl = providers.gradleProperty("opentvSetupUrl")
+            .orElse(providers.environmentVariable("OPENTV_SETUP_URL"))
+            .getOrElse("https://iptv.dsorak.com/")
+        fun buildConfigString(value: String) = "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+        buildConfigField("String", "CONTROL_SUPABASE_URL", buildConfigString(controlUrl))
+        buildConfigField("String", "CONTROL_SUPABASE_ANON_KEY", buildConfigString(controlAnonKey))
+        buildConfigField("String", "CONTROL_SETUP_URL", buildConfigString(controlSetupUrl))
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

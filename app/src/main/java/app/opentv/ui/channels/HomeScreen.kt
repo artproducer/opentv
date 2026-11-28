@@ -7,6 +7,7 @@ package app.opentv.ui.channels
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -714,13 +715,11 @@ fun HomeScreen(
         }
     }
 
-    // The channel menu — opened by pressing OK on a channel. Watch, record what's on now, schedule
-    // a later programme, or record the whole series. A plain vertical list, so it's reliable on any
-    // remote — no fiddly timeline navigation needed.
+    // The channel menu — opened by pressing OK on a channel. Recording is controlled from the
+    // full-screen player; this menu is for tuning and browsing programme details.
     channelMenu?.let { menuRow ->
         val channel = menuRow.primary
         val nowProg = menuRow.now
-        val recordingThis = activeRecordings.firstOrNull { it.channelId == channel.id }
         val upcoming = menuRow.programmes.filter { it.startUtcMillis > nowMillis }.take(8)
         Dialog(onDismissRequest = { channelMenu = null }) {
             Column(
@@ -757,6 +756,12 @@ fun HomeScreen(
                         channelMenu = null
                         requestLive(channel)
                     }
+                    RecordActionRow(
+                        "★ ${stringResource(if (channel.favourite) R.string.common_remove_favourite else R.string.guide_add_favourite)}",
+                    ) {
+                        viewModel.toggleFavourite(menuRow)
+                        channelMenu = null
+                    }
                     RecordActionRow(stringResource(R.string.guide_open_external)) {
                         channelMenu = null
                         recordScope.launch {
@@ -776,30 +781,6 @@ fun HomeScreen(
                             }.onFailure {
                                 Toast.makeText(context, context.getString(R.string.guide_no_external_player), Toast.LENGTH_SHORT).show()
                             }
-                        }
-                    }
-                    if (recordingThis != null) {
-                        RecordActionRow(stringResource(R.string.rec_stop_recording), primary = true) {
-                            graph.recordingEngine.stop(recordingThis.id)
-                            Toast.makeText(context, context.getString(R.string.rec_recording_stopped), Toast.LENGTH_SHORT).show()
-                            channelMenu = null
-                        }
-                    } else {
-                        RecordActionRow(stringResource(R.string.guide_record_now_playing), primary = true) {
-                            recordScope.launch { graph.recordingEngine.startChannel(channel, nowProg) }
-                            Toast.makeText(context, context.getString(R.string.rec_recording_started_see_tab, channel.shownName), Toast.LENGTH_LONG).show()
-                            promptBackgroundIfNeeded()
-                            channelMenu = null
-                        }
-                    }
-                    if (nowProg != null) {
-                        RecordActionRow(stringResource(R.string.rec_record_series_named, nowProg.title)) {
-                            recordScope.launch {
-                                graph.recordingEngine.recordSeries(channel, nowProg, menuRow.programmes)
-                            }
-                            Toast.makeText(context, context.getString(R.string.rec_series_recording_set, nowProg.title), Toast.LENGTH_LONG).show()
-                            promptBackgroundIfNeeded()
-                            channelMenu = null
                         }
                     }
                     if (upcoming.isNotEmpty()) {
@@ -934,6 +915,7 @@ private fun RecordActionRow(label: String, primary: Boolean = false, onClick: ()
             .onFocusChanged { focused = it.isFocused }
             .clip(RoundedCornerShape(10.dp))
             .background(bg)
+            .then(if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp)) else Modifier)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     )
@@ -962,6 +944,7 @@ private fun QualityChip(label: String, selected: Boolean, onClick: () -> Unit) {
             .onFocusChanged { focused = it.isFocused }
             .clip(RoundedCornerShape(8.dp))
             .background(bg)
+            .then(if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)) else Modifier)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     )
@@ -969,6 +952,7 @@ private fun QualityChip(label: String, selected: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun RailEntry(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    var focused by remember { mutableStateOf(false) }
     Text(
         text = label,
         style = MaterialTheme.typography.titleMedium,
@@ -979,11 +963,13 @@ private fun RailEntry(label: String, selected: Boolean, onClick: () -> Unit, mod
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .fillMaxWidth()
+            .onFocusChanged { focused = it.isFocused }
             .clip(RoundedCornerShape(8.dp))
             .background(
                 if (selected) MaterialTheme.colorScheme.primaryContainer
                 else MaterialTheme.colorScheme.surface,
             )
+            .then(if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)) else Modifier)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
     )
@@ -997,6 +983,7 @@ private fun ChannelRow(
     onToggleFavourite: () -> Unit,
 ) {
     val now = System.currentTimeMillis()
+    var focused by remember { mutableStateOf(false) }
     val background =
         if (isSelected) MaterialTheme.colorScheme.surfaceVariant
         else MaterialTheme.colorScheme.background
@@ -1004,8 +991,10 @@ private fun ChannelRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .onFocusChanged { focused = it.hasFocus }
             .clip(RoundedCornerShape(10.dp))
             .background(background)
+            .then(if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp)) else Modifier)
             .clickable(onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,

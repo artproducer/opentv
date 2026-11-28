@@ -108,24 +108,17 @@ fun ProfilesScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.profiles_title), style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.weight(1f))
-            Button(onClick = { editing = NEW }) { Text(stringResource(R.string.profiles_add)) }
-            Spacer(Modifier.width(12.dp))
-            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.common_done)) }
-        }
-
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-        ) {
             OutlinedButton(
                 onClick = { confirmLogout = true },
                 shape = RoundedCornerShape(percent = 50),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error,
-                ),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
             ) {
                 Text(stringResource(R.string.profiles_logout))
             }
+            Spacer(Modifier.width(12.dp))
+            Button(onClick = { editing = NEW }) { Text(stringResource(R.string.profiles_add)) }
+            Spacer(Modifier.width(12.dp))
+            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.common_done)) }
         }
 
         Spacer(Modifier.height(20.dp))

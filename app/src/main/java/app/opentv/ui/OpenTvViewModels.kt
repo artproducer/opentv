@@ -9,6 +9,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.opentv.core.ServiceLocator
+import app.opentv.control.RemoteControlWorker
 import app.opentv.data.model.Category
 import app.opentv.data.model.Channel
 import app.opentv.data.model.EpgFeed
@@ -130,6 +131,14 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
 
+            // TV logins entered directly with the remote must appear in the owner panel too.
+            // QR setup already enrolled this TV; the same call refreshes provider metadata and
+            // keeps the encrypted credential copy current.
+            viewModelScope.launch {
+                val result = app.opentv.control.RemoteControlClient(getApplication()).registerSavedSources()
+                if (result.ok) RemoteControlWorker.syncNow(getApplication())
+            }
+
             _ui.value = _ui.value.copy(syncMessage = getApplication<Application>().getString(R.string.onboarding_loading_channels))
             val now = System.currentTimeMillis()
             // Load live channels first and get the user watching straight away. Movies, series and
@@ -150,6 +159,7 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
                         ),
                     )
                     onDone(true)
+                    RemoteControlWorker.syncNow(getApplication())
                 }
             }
 

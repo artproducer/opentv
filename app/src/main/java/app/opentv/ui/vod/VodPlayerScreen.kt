@@ -94,6 +94,7 @@ import app.opentv.core.findActivity
 import app.opentv.player.PlayerController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -442,9 +443,12 @@ fun VodPlayerScreen(
                 Spacer(Modifier.height(10.dp))
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    VodChip(Icons.Filled.FastRewind, stringResource(R.string.player_rewind)) {
-                        if (growingRec) seekRelative(-15_000) else controller.seekBackward(); interaction++
-                    }
+                    VodSeekChip(
+                        icon = Icons.Filled.FastRewind,
+                        label = stringResource(R.string.player_rewind),
+                        onSeek = { if (growingRec) seekRelative(-15_000) else controller.seekBackward() },
+                        onInteraction = { interaction++ },
+                    )
                     Spacer(Modifier.width(10.dp))
                     VodChip(
                         icon = if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
@@ -456,9 +460,12 @@ fun VodPlayerScreen(
                         interaction++
                     }
                     Spacer(Modifier.width(10.dp))
-                    VodChip(Icons.Filled.FastForward, stringResource(R.string.player_forward)) {
-                        if (growingRec) seekRelative(15_000) else controller.seekForward(); interaction++
-                    }
+                    VodSeekChip(
+                        icon = Icons.Filled.FastForward,
+                        label = stringResource(R.string.player_forward),
+                        onSeek = { if (growingRec) seekRelative(15_000) else controller.seekForward() },
+                        onInteraction = { interaction++ },
+                    )
                     Spacer(Modifier.width(20.dp))
                     VodChip(Icons.Filled.ClosedCaption, stringResource(R.string.player_subtitles)) {
                         vodPanel = if (vodPanel == VodPanel.SUBTITLES) VodPanel.NONE else VodPanel.SUBTITLES
@@ -579,6 +586,87 @@ private fun VodChip(
                 else Modifier,
             )
             .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = label, tint = content)
+        Spacer(Modifier.width(6.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, color = content)
+    }
+}
+
+/** A normal OK press seeks once; holding OK repeats seeks until the remote key is released. */
+@Composable
+private fun VodSeekChip(
+    icon: ImageVector,
+    label: String,
+    onSeek: () -> Unit,
+    onInteraction: () -> Unit,
+) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var held by remember { mutableStateOf(false) }
+    var didRepeat by remember { mutableStateOf(false) }
+    var repeatJob by remember { mutableStateOf<Job?>(null) }
+    var focused by remember { mutableStateOf(false) }
+    val container = if (focused) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.14f)
+    val content = if (focused) MaterialTheme.colorScheme.onPrimary else Color.White
+    Row(
+        modifier = Modifier
+            .onFocusChanged { focused = it.isFocused }
+            .clip(RoundedCornerShape(12.dp))
+            .background(container)
+            .then(
+                if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
+                else Modifier,
+            )
+            .onPreviewKeyEvent { event ->
+                val isConfirm = event.key == Key.DirectionCenter ||
+                    event.key == Key.Enter || event.key == Key.NumPadEnter
+                if (!isConfirm) return@onPreviewKeyEvent false
+
+                when (event.type) {
+                    KeyEventType.KeyDown -> {
+                        if (!held) {
+                            held = true
+                            didRepeat = false
+                            repeatJob = scope.launch {
+                                delay(500)
+                                if (held) {
+                                    didRepeat = true
+                                    onSeek()
+                                    onInteraction()
+                                    while (held) {
+                                        delay(250)
+                                        if (held) {
+                                            onSeek()
+                                            onInteraction()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        true
+                    }
+                    KeyEventType.KeyUp -> {
+                        if (!held) return@onPreviewKeyEvent false
+                        held = false
+                        repeatJob?.cancel()
+                        repeatJob = null
+                        if (!didRepeat) {
+                            onSeek()
+                            onInteraction()
+                        }
+                        didRepeat = false
+                        true
+                    }
+                    else -> false
+                }
+            }
+            .clickable {
+                // Touch and accessibility clicks still perform one seek.
+                onSeek()
+                onInteraction()
+            }
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

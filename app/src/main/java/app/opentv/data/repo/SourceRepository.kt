@@ -21,6 +21,8 @@ class SourceRepository(
 ) {
     fun observeAll(): Flow<List<Source>> = dao.observeAll()
 
+    suspend fun all(): List<Source> = dao.all()
+
     suspend fun enabled(): List<Source> = dao.enabled()
 
     suspend fun byId(id: Long): Source? = dao.byId(id)

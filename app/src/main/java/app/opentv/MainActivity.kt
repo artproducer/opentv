@@ -5,15 +5,11 @@
  */
 package app.opentv
 
-import android.app.PictureInPictureParams
 import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.os.Build
 import android.os.Bundle
-import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -73,6 +69,7 @@ import app.opentv.ui.settings.AppSettingsScreen
 import app.opentv.ui.settings.DiagnosticsScreen
 import app.opentv.ui.settings.EpgSettingsScreen
 import app.opentv.ui.settings.ParentalControlsScreen
+import app.opentv.ui.settings.RemoteControlScreen
 import app.opentv.ui.settings.ProfilesScreen
 import app.opentv.ui.settings.ProvidersScreen
 import app.opentv.ui.settings.StremioAddonsScreen
@@ -153,45 +150,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // ---- Picture-in-picture ------------------------------------------------------------------
-
-    /** Home pressed while a programme is playing → shrink to a floating window instead of stopping. */
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        maybeEnterPip()
-    }
-
-    private fun supportsPip(): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
-
-    fun maybeEnterPip() {
-        if (!app.opentv.core.PipState.eligible || !app.opentv.core.PipState.isPlaying) return
-        enterPipNow()
-    }
-
-    /** Explicit request from the player's PiP button — no eligibility guard, the user asked. */
-    fun enterPipNow() {
-        if (!supportsPip()) return
-        runCatching {
-            enterPictureInPictureMode(
-                PictureInPictureParams.Builder()
-                    .setAspectRatio(Rational(16, 9))
-                    .build(),
-            )
-        }
-    }
-
-    fun pipSupported(): Boolean = supportsPip()
-
-    override fun onPictureInPictureModeChanged(
-        isInPictureInPictureMode: Boolean,
-        newConfig: Configuration,
-    ) {
-        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
-        app.opentv.core.PipState.setInPip(isInPictureInPictureMode)
-    }
-
     companion object {
         /** A reminder notification carries the channel to tune to in this extra. */
         const val EXTRA_PLAY_CHANNEL = "opentv.play_channel"
@@ -214,6 +172,7 @@ object Routes {
     const val ADDONS = "addons"
     const val CHANNELS = "channels"
     const val WEB_MANAGER = "web-manager"
+    const val REMOTE_CONTROL = "remote-control"
     const val PROFILES = "profiles"
     const val PARENTAL = "parental"
     const val SYNC = "sync"
@@ -465,6 +424,7 @@ private fun OpenTvApp(isTelevision: Boolean) {
                     onOpenGuide = { navController.navigate(Routes.EPG_SETTINGS) },
                     onOpenChannels = { navController.navigate(Routes.CHANNELS) },
                     onOpenWebManager = { navController.navigate(Routes.WEB_MANAGER) },
+                    onOpenRemoteControl = { navController.navigate(Routes.REMOTE_CONTROL) },
                     onOpenDisplay = { navController.navigate(Routes.APP_SETTINGS) },
                     onOpenParental = { navController.navigate(Routes.PARENTAL) },
                     onOpenSync = { navController.navigate(Routes.SYNC) },
@@ -489,6 +449,10 @@ private fun OpenTvApp(isTelevision: Boolean) {
 
             composable(Routes.WEB_MANAGER) {
                 WebManagerScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable(Routes.REMOTE_CONTROL) {
+                RemoteControlScreen(onBack = { navController.popBackStack() })
             }
 
             composable(Routes.PARENTAL) {

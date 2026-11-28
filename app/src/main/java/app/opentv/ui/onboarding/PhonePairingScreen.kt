@@ -13,11 +13,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -26,11 +24,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,84 +41,84 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.opentv.R
+import app.opentv.control.RemoteControlClient
 import app.opentv.data.model.Source
-import app.opentv.pairing.PairingServer
 import app.opentv.pairing.QrCodes
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 
-/**
- * "Set it up from your phone."
- *
- * Shows a QR code pointing at a web server running on this television, plus a six-digit code
- * the phone must echo back. See [PairingServer] for why it works this way rather than through
- * a website.
- */
+/** Displays a one-use web setup link and waits for the phone to submit provider credentials. */
 @Composable
 fun PhonePairingScreen(
     onReceived: (Source) -> Unit,
     onCancel: () -> Unit,
 ) {
-    val scope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
-    val server = remember { PairingServer(scope) }
-    val state by server.state.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val client = remember { RemoteControlClient(context) }
+    val latestOnReceived by rememberUpdatedState(onReceived)
+    var retry by remember { mutableIntStateOf(0) }
+    var url by remember { mutableStateOf<String?>(null) }
+    var manualUrl by remember { mutableStateOf<String?>(null) }
+    var code by remember { mutableStateOf<String?>(null) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    var ready by remember { mutableStateOf(false) }
 
-    DisposableEffect(Unit) {
-        server.start()
-        onDispose {
-            // Never leave a socket listening on someone's home network after they have
-            // navigated away.
-            server.stop()
-            scope.cancel()
+    LaunchedEffect(retry) {
+        url = null
+        manualUrl = null
+        code = null
+        problem = null
+        ready = false
+        val session = runCatching { client.startCloudSetup() }.getOrElse {
+            problem = it.message ?: "No se pudo iniciar la configuración remota."
+            return@LaunchedEffect
         }
-    }
-
-    LaunchedEffect(state) {
-        (state as? PairingServer.State.Received)?.let { onReceived(it.draft) }
+        url = session.url
+        manualUrl = session.manualUrl
+        code = session.code
+        val deadline = System.currentTimeMillis() + 10 * 60_000L
+        while (System.currentTimeMillis() < deadline) {
+            delay(2_000)
+            val result = client.pollCloudSetup(session)
+            if (result.error != null) continue
+            result.source?.let {
+                ready = true
+                latestOnReceived(it)
+                return@LaunchedEffect
+            }
+        }
+        problem = "El código venció. Genera uno nuevo para continuar."
+        url = null
     }
 
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        when (val current = state) {
-            is PairingServer.State.Listening -> Listening(current.session, onCancel)
-
-            is PairingServer.State.Failed -> Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(stringResource(R.string.pairing_stopped), style = MaterialTheme.typography.headlineSmall)
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    current.reason,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(24.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = { server.start() }) { Text(stringResource(R.string.common_try_again)) }
-                    OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.pairing_type_here)) }
-                }
-            }
-
-            is PairingServer.State.Received -> Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+        when {
+            ready -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 CircularProgressIndicator()
                 Spacer(Modifier.height(16.dp))
                 Text(stringResource(R.string.pairing_got_it))
             }
-
-            PairingServer.State.Idle -> CircularProgressIndicator()
+            problem != null -> Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.widthIn(max = 620.dp),
+            ) {
+                Text(stringResource(R.string.pairing_stopped), style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(10.dp))
+                Text(problem.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(24.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(onClick = { retry++ }) { Text(stringResource(R.string.pairing_cloud_retry)) }
+                    OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.pairing_type_on_tv)) }
+                }
+            }
+            url == null -> CircularProgressIndicator()
+            else -> Listening(url.orEmpty(), manualUrl.orEmpty(), code.orEmpty(), onCancel)
         }
     }
 }
 
 @Composable
-private fun Listening(session: PairingServer.Session, onCancel: () -> Unit) {
-    // Generated once per session rather than on every recomposition — encoding is not free
-    // and the content does not change.
-    val qr = remember(session.url) { QrCodes.render(session.url, QR_SIZE_PX) }
-
+private fun Listening(url: String, manualUrl: String, code: String, onCancel: () -> Unit) {
+    val qr = remember(url) { QrCodes.render(url, 600) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(48.dp),
@@ -127,51 +127,28 @@ private fun Listening(session: PairingServer.Session, onCancel: () -> Unit) {
             Image(
                 bitmap = qr.asImageBitmap(),
                 contentDescription = stringResource(R.string.pairing_qr_desc),
-                modifier = Modifier
-                    .size(300.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White)
-                    .padding(12.dp),
+                modifier = Modifier.size(300.dp).clip(RoundedCornerShape(16.dp))
+                    .background(Color.White).padding(12.dp),
             )
         }
-
-        Column(Modifier.widthIn(max = 520.dp)) {
-            Text(stringResource(R.string.pairing_setup_title), style = MaterialTheme.typography.displaySmall)
+        Column(Modifier.widthIn(max = 560.dp)) {
+            Text(stringResource(R.string.pairing_cloud_setup_title), style = MaterialTheme.typography.displaySmall)
             Spacer(Modifier.height(12.dp))
             Text(
-                stringResource(R.string.pairing_setup_desc),
+                stringResource(R.string.pairing_cloud_setup_desc),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-
+            Spacer(Modifier.height(20.dp))
+            Text(stringResource(R.string.pairing_cloud_waiting), color = MaterialTheme.colorScheme.primary, fontSize = 22.sp)
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.pairing_cloud_manual_url), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(manualUrl, style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(10.dp))
+            Text(stringResource(R.string.pairing_cloud_code_label), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(code, fontSize = 40.sp, color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(28.dp))
-            Text(
-                stringResource(R.string.pairing_enter_code),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                // Spaced out because it is being read across a room and typed into a phone.
-                text = session.confirmCode.toCharArray().joinToString("  "),
-                fontSize = 52.sp,
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-
-            Spacer(Modifier.height(24.dp))
-            Text(
-                stringResource(R.string.pairing_camera_fail),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(session.shortUrl, style = MaterialTheme.typography.titleLarge)
-
-            Spacer(Modifier.height(32.dp))
             OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.pairing_type_on_tv)) }
         }
     }
 }
-
-private const val QR_SIZE_PX = 600

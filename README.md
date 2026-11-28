@@ -66,12 +66,8 @@ Open-source through and through — the About screen carries the licence, the li
 
 ## What it deliberately does not do
 
-- **No servers of ours, no web dashboard, no account.** Your provider credentials never leave
-  your device, and syncing happens directly between your devices — or through your own NAS —
-  never through a machine we run. This is a feature, not a gap — see
-  [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the reasoning, and note that "sync your
-  channel list to *our* servers" is precisely the feature whose hosting bill makes a one-off
-  payment unsustainable.
+- **No OpenTV-operated service is required.** Normal setup stores provider credentials on the TV. If you build the optional owner-operated Supabase control panel into the app, phone QR setup sends credentials through your configured backend, encrypted for the TV and encrypted at rest for the private admin panel. Deployment instructions are maintained with the private TV Setup and OpenTV Control projects.
+
 - **No content.** OpenTV is a player. You bring a service you already pay for. The project has
   no affiliation with any provider and does not help you find one.
 

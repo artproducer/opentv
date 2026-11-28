@@ -11,6 +11,8 @@ import app.opentv.core.LocaleUtils
 import app.opentv.core.ServiceLocator
 import app.opentv.data.repo.CatalogRepository
 import app.opentv.data.work.SyncWorker
+import app.opentv.control.RemoteControlClient
+import app.opentv.control.RemoteControlWorker
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
@@ -60,6 +62,13 @@ class OpenTvApp : Application(), ImageLoaderFactory {
         super.onCreate()
         val graph = ServiceLocator.get(this)
         SyncWorker.schedule(this)
+        RemoteControlWorker.schedule(this)
+        appScope.launch {
+            val control = RemoteControlClient(this@OpenTvApp)
+            if (control.isConfigured && isRunningOnTelevision(this@OpenTvApp)) {
+                RemoteControlWorker.syncNow(this@OpenTvApp)
+            }
+        }
         runCatching { app.opentv.data.work.OptimiseWorker.syncNightly(this) }
 
         // When the normaliser has moved on since the catalogue was last processed, re-clean

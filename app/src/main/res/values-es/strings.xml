@@ -410,7 +410,7 @@
     <string name="pairing_qr_desc">Código QR que enlaza a la página de configuración en este dispositivo</string>
     <string name="pairing_setup_title">Configura desde tu teléfono</string>
     <string name="pairing_cloud_setup_title">Configura tu televisor desde el teléfono</string>
-    <string name="pairing_cloud_setup_desc">Escanea este código con el teléfono. En la página segura ingresa la URL de tu proveedor IPTV y sus datos de acceso. Se enviarán al TV y quedarán cifrados en tu panel privado.</string>
+    <string name="pairing_cloud_setup_desc">Escanea este código con tu teléfono, ingresa tus datos de acceso y la URL del servidor, y se enviarán automáticamente al TV.</string>
     <string name="pairing_cloud_waiting">Esperando los datos de acceso…</string>
     <string name="pairing_cloud_retry">Generar un código nuevo</string>
     <string name="pairing_cloud_manual_url">Si no puedes escanear el QR, abre:</string>

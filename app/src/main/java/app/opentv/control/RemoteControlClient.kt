@@ -77,7 +77,7 @@ class RemoteControlClient(context: Context) {
                 .put("publicKey", Base64.encodeToString(publicKey, Base64.NO_WRAP)),
         )
         val cleanPage = pageUrl.substringBefore('?').substringBefore('#')
-        SetupSession(token, "$cleanPage?token=$token", cleanPage, code, newDeviceToken)
+        SetupSession(token, "$cleanPage?token=$token&code=$code", cleanPage, code, newDeviceToken)
     }
 
     suspend fun pollCloudSetup(session: SetupSession): SetupPoll = withContext(Dispatchers.IO) {

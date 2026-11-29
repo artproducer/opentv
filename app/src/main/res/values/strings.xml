@@ -794,6 +794,12 @@
     <string name="vod_loading_catalogue">Loading movies and series…</string>
     <string name="onboarding_saving_source">Saving source…</string>
     <string name="onboarding_save_source_failed">Could not save source.</string>
+    <string name="onboarding_error_host">Server not found. Check that the URL is typed correctly and you are connected to the internet.</string>
+    <string name="onboarding_error_timeout">Could not reach the server. Check the URL or try again later.</string>
+    <string name="onboarding_error_ssl">Secure connection (HTTPS) failed. Try http:// if your provider does not use HTTPS.</string>
+    <string name="onboarding_error_auth">Incorrect username or password. Check your login details.</string>
+    <string name="onboarding_error_url">The server URL is not valid. Example: http://server:8080</string>
+    <string name="onboarding_error_generic">Could not connect to the provider. Check the details you entered.</string>
     <string name="onboarding_loading_channels">Loading channels…</string>
     <string name="onboarding_channels_loaded">Loaded %1$d channels. The guide is loading in the background; Movies and Shows load when you open them.</string>
     <string name="onboarding_building_guide">Building the TV guide…</string>

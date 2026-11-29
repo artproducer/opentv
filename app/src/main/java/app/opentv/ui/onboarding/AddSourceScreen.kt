@@ -133,8 +133,14 @@ fun AddSourceScreen(
         SourceKind.STALKER -> mac.isNotBlank()
     }
     val saveButtonFocus = remember { FocusRequester() }
+    val manualTabFocus = remember { FocusRequester() }
     val downToSaveModifier = Modifier.focusProperties {
         if (canSubmit && !ui.testing && !ui.syncing) down = saveButtonFocus
+    }
+    val upToManualTabModifier = if (showModeTabs) {
+        Modifier.focusProperties { up = manualTabFocus }
+    } else {
+        Modifier
     }
 
     val fieldShape = RoundedCornerShape(12.dp)
@@ -174,6 +180,7 @@ fun AddSourceScreen(
                         label = stringResource(R.string.onboarding_tab_manual),
                         selected = !usePhone,
                         onSelect = { usePhone = false },
+                        modifier = Modifier.focusRequester(manualTabFocus),
                     )
                 }
             }
@@ -230,7 +237,7 @@ fun AddSourceScreen(
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.SemiBold,
                             )
-                            ProviderKindBar(kind = kind, onSelect = { kind = it })
+                            ProviderKindBar(kind = kind, onSelect = { kind = it }, chipModifier = upToManualTabModifier)
                         }
                     } else {
                         Text(
@@ -532,8 +539,8 @@ fun AddSourceScreen(
                         }
                         Spacer(Modifier.weight(1f))
                         TvOutlinedButton(
-                            onClick = { viewModel.test(draft()) },
-                            enabled = canSubmit && !ui.testing && !ui.syncing,
+                            onClick = { if (!ui.testing && !ui.syncing) viewModel.test(draft()) },
+                            enabled = canSubmit,
                         ) {
                             if (ui.testing) {
                                 CircularProgressIndicator(Modifier.height(18.dp), strokeWidth = 2.dp)
@@ -542,8 +549,12 @@ fun AddSourceScreen(
                             }
                         }
                         TvPrimaryButton(
-                            onClick = { viewModel.saveAndSync(draft()) { ok -> if (ok) onFinished() } },
-                            enabled = canSubmit && !ui.testing && !ui.syncing,
+                            onClick = {
+                                if (!ui.testing && !ui.syncing) {
+                                    viewModel.saveAndSync(draft()) { ok -> if (ok) onFinished() }
+                                }
+                            },
+                            enabled = canSubmit,
                             modifier = Modifier.focusRequester(saveButtonFocus),
                         ) {
                             Text(
@@ -571,6 +582,7 @@ fun AddSourceScreen(
 private fun ProviderKindBar(
     kind: SourceKind,
     onSelect: (SourceKind) -> Unit,
+    chipModifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(percent = 50)
     Row(
@@ -587,16 +599,19 @@ private fun ProviderKindBar(
             label = stringResource(R.string.onboarding_xtream_login),
             selected = kind == SourceKind.XTREAM,
             onClick = { onSelect(SourceKind.XTREAM) },
+            modifier = chipModifier,
         )
         ProviderKindChip(
             label = stringResource(R.string.onboarding_m3u_url),
             selected = kind == SourceKind.M3U,
             onClick = { onSelect(SourceKind.M3U) },
+            modifier = chipModifier,
         )
         ProviderKindChip(
             label = stringResource(R.string.onboarding_stalker_portal),
             selected = kind == SourceKind.STALKER,
             onClick = { onSelect(SourceKind.STALKER) },
+            modifier = chipModifier,
         )
     }
 }
@@ -606,6 +621,7 @@ private fun ProviderKindChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(percent = 50)
@@ -620,7 +636,7 @@ private fun ProviderKindChip(
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .clip(shape)
             .background(bg)
             .onFocusChanged { focused = it.isFocused }
@@ -642,6 +658,7 @@ private fun SetupModeTab(
     label: String,
     selected: Boolean,
     onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(percent = 50)
@@ -656,7 +673,7 @@ private fun SetupModeTab(
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .clip(shape)
             .background(bg)
             .onFocusChanged { state ->

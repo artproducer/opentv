@@ -108,8 +108,29 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
             _ui.value = _ui.value.copy(
                 testing = false,
                 testResult = result.getOrNull(),
-                testError = result.exceptionOrNull()?.message,
+                testError = result.exceptionOrNull()?.let(::friendlyConnectionError),
             )
+        }
+    }
+
+    private fun friendlyConnectionError(error: Throwable): String {
+        val app = getApplication<Application>()
+        val raw = error.message.orEmpty()
+        val lower = raw.lowercase()
+        return when {
+            error is java.net.UnknownHostException || "unable to resolve host" in lower ->
+                app.getString(R.string.onboarding_error_host)
+            error is java.net.SocketTimeoutException || error is java.net.ConnectException ||
+                "failed to connect" in lower || "timeout" in lower || "timed out" in lower ->
+                app.getString(R.string.onboarding_error_timeout)
+            error is javax.net.ssl.SSLException || "ssl" in lower || "handshake" in lower || "certpath" in lower ->
+                app.getString(R.string.onboarding_error_ssl)
+            "401" in lower || "403" in lower || "unauthoriz" in lower || "invalid" in lower && "login" in lower ||
+                "rejected" in lower || "auth" in lower && "fail" in lower ->
+                app.getString(R.string.onboarding_error_auth)
+            error is IllegalArgumentException || "unexpected url" in lower || "malformed" in lower ->
+                app.getString(R.string.onboarding_error_url)
+            else -> app.getString(R.string.onboarding_error_generic)
         }
     }
 

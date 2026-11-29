@@ -402,7 +402,7 @@
     <string name="onboarding_user_agent_help">Algunos proveedores bloquean aplicaciones desconocidas con un error 403. Si todos los canales fallan, prueba aquí con el User-Agent de un reproductor conocido.</string>
     <string name="onboarding_working">Procesando…</string>
     <string name="onboarding_save_load">Guardar y cargar</string>
-    <string name="onboarding_tab_qr">Usar móvil</string>
+    <string name="onboarding_tab_qr">Usar teléfono</string>
     <string name="onboarding_tab_manual">Usar control remoto</string>
     <string name="onboarding_use_phone">Usar mi teléfono en su lugar</string>
     <string name="onboarding_privacy_note">Los datos de tu proveedor se guardan solo en este dispositivo. OpenTV no tiene sistema de cuentas ni servidor propio — nada de lo que escribas aquí se envía a ningún lado, salvo a tu proveedor.</string>
@@ -540,4 +540,10 @@
     <string name="settings_tmdb_save">Guardar clave</string>
     <string name="settings_tmdb_saved">Clave de TMDB guardada</string>
     <string name="settings_tmdb_active">Activa</string>
+    <string name="onboarding_error_host">No se encontró el servidor. Verifica que la URL esté bien escrita y tengas conexión a internet.</string>
+    <string name="onboarding_error_timeout">No se pudo conectar con el servidor. Verifica la URL o inténtalo de nuevo.</string>
+    <string name="onboarding_error_ssl">Error de conexión segura (HTTPS). Prueba usando http:// si tu proveedor no usa HTTPS.</string>
+    <string name="onboarding_error_auth">Usuario o contraseña incorrectos. Verifica tus datos de acceso.</string>
+    <string name="onboarding_error_url">La URL del servidor no es válida. Ejemplo: http://servidor:8080</string>
+    <string name="onboarding_error_generic">No se pudo conectar con el proveedor. Revisa los datos ingresados.</string>
 </resources>

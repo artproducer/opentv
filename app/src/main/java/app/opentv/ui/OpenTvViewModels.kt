@@ -215,11 +215,16 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Disconnect every configured IPTV source and remove its stored credentials and catalogue. */
+    fun clearStatus() {
+        _ui.value = _ui.value.copy(testResult = null, testError = null, syncMessage = null)
+    }
+
     fun logout(onDone: () -> Unit) {
         viewModelScope.launch {
             _ui.value.sources.forEach { source ->
                 graph.catalogRepository.deleteSource(source.id)
             }
+            clearStatus()
             viewModelScope.launch {
                 runCatching { app.opentv.control.RemoteControlClient(getApplication()).notifyLogout() }
             }

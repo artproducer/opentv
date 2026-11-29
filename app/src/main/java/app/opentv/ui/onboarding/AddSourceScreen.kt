@@ -97,6 +97,7 @@ fun AddSourceScreen(
     var usePhone by remember { mutableStateOf(showModeTabs) }
 
     val ui by viewModel.ui.collectAsState()
+    LaunchedEffect(Unit) { viewModel.clearStatus() }
 
     val existing = remember(editingSourceId, ui.sources) {
         editingSourceId?.let { id -> ui.sources.firstOrNull { it.id == id } }
@@ -237,7 +238,11 @@ fun AddSourceScreen(
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.SemiBold,
                             )
-                            ProviderKindBar(kind = kind, onSelect = { kind = it }, chipModifier = upToManualTabModifier)
+                            ProviderKindBar(
+                                kind = kind,
+                                onSelect = { kind = it; viewModel.clearStatus() },
+                                chipModifier = upToManualTabModifier,
+                            )
                         }
                     } else {
                         Text(
@@ -548,6 +553,7 @@ fun AddSourceScreen(
                                         mac = ""
                                         epgUrl = ""
                                         revealPassword = false
+                                        viewModel.clearStatus()
                                     }
                                 },
                             ) {

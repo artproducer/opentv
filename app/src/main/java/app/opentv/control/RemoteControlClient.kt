@@ -126,7 +126,7 @@ class RemoteControlClient(context: Context) {
                     .put("publicKey", Base64.encodeToString(deviceKeyPair().public.encoded, Base64.NO_WRAP))
                     .put("brand", Build.MANUFACTURER.take(80))
                     .put("model", Build.MODEL.take(120))
-                    .put("label", Build.MODEL.take(80))
+                    .put("label", sources.firstOrNull()?.name?.trim()?.takeIf { it.isNotBlank() }?.take(80) ?: Build.MODEL.take(80))
                     .put("appVersion", BuildConfig.VERSION_NAME)
                     .put("providers", providers),
             )

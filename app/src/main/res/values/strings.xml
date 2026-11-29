@@ -455,6 +455,7 @@
     <string name="onboarding_save_load">Save and load</string>
     <string name="onboarding_tab_qr">Use phone</string>
     <string name="onboarding_tab_manual">Use remote control</string>
+    <string name="onboarding_name_required">Name</string>
     <string name="onboarding_use_phone">Use my phone instead</string>
     <string name="onboarding_privacy_note">Your provider details are stored on this device only. OpenTV has no account system and no server of its own — nothing you type here is sent anywhere except to your provider.</string>
 

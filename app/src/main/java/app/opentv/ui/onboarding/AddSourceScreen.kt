@@ -127,7 +127,7 @@ fun AddSourceScreen(
         userAgent = userAgent.trim().ifBlank { Source.DEFAULT_USER_AGENT },
     )
 
-    val canSubmit = url.isNotBlank() && when (kind) {
+    val canSubmit = (!isTelevision || name.trim().isNotBlank()) && url.isNotBlank() && when (kind) {
         SourceKind.XTREAM -> username.trim().isNotBlank() && password.trim().isNotBlank()
         SourceKind.M3U -> true
         SourceKind.STALKER -> mac.isNotBlank()
@@ -272,7 +272,7 @@ fun AddSourceScreen(
                                     TvTextField(
                                         value = name,
                                         onValueChange = { name = it.trimEnd() },
-                                        label = { Text(stringResource(R.string.epg_name_optional)) },
+                                        label = { Text(stringResource(R.string.onboarding_name_required)) },
                                         placeholder = { Text("Ej. Juan - TV LG") },
                                         shape = fieldShape,
                                         colors = fieldColors,
@@ -332,7 +332,7 @@ fun AddSourceScreen(
                                     TvTextField(
                                         value = name,
                                         onValueChange = { name = it.trimEnd() },
-                                        label = { Text(stringResource(R.string.epg_name_optional)) },
+                                        label = { Text(stringResource(R.string.onboarding_name_required)) },
                                         placeholder = { Text("Ej. Juan - TV LG") },
                                         shape = fieldShape,
                                         colors = fieldColors,
@@ -358,7 +358,7 @@ fun AddSourceScreen(
                                     TvTextField(
                                         value = name,
                                         onValueChange = { name = it.trimEnd() },
-                                        label = { Text(stringResource(R.string.epg_name_optional)) },
+                                        label = { Text(stringResource(R.string.onboarding_name_required)) },
                                         placeholder = { Text("Ej. Juan - TV LG") },
                                         shape = fieldShape,
                                         colors = fieldColors,

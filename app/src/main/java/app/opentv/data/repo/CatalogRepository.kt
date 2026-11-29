@@ -922,6 +922,14 @@ class CatalogRepository(
         }
     }
 
+    suspend fun clearCatalogue(sourceId: Long) = withContext(Dispatchers.IO) {
+        channelDao.deleteForSource(sourceId)
+        categoryDao.deleteForSource(sourceId)
+        movieDao.deleteForSource(sourceId)
+        seriesDao.deleteForSource(sourceId)
+        episodeDao.deleteForSource(sourceId)
+    }
+
     suspend fun deleteSource(sourceId: Long) = withContext(Dispatchers.IO) {
         channelDao.deleteForSource(sourceId)
         categoryDao.deleteForSource(sourceId)

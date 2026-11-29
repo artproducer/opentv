@@ -223,16 +223,31 @@ class RemoteControlClient(context: Context) {
                 return@withContext ResultState(false, "El administrador revocó este televisor y se quitaron sus fuentes IPTV.")
             }
             val commands = response.optJSONArray("commands") ?: JSONArray()
+            var anyApplied = false
             for (index in 0 until commands.length()) {
                 val command = commands.optJSONObject(index) ?: continue
                 val commandId = command.optString("id")
                 val applied = runCatching {
                     applyCredentialCommand(command.getJSONObject("encrypted_payload"))
                 }.getOrDefault(false)
+                if (applied) anyApplied = true
                 runCatching {
                     request(
                         "device-ack", "POST", token,
                         JSONObject().put("commandId", commandId).put("ok", applied),
+                    )
+                }
+            }
+            if (anyApplied) {
+                val updatedSources = JSONArray().apply {
+                    graph.sourceRepository.all().forEach { source ->
+                        put(JSONObject().put("id", source.id).put("name", source.name).put("kind", source.kind.name))
+                    }
+                }
+                runCatching {
+                    request(
+                        "device-heartbeat", "POST", token,
+                        JSONObject().put("appVersion", BuildConfig.VERSION_NAME).put("sources", updatedSources),
                     )
                 }
             }
@@ -312,11 +327,17 @@ class RemoteControlClient(context: Context) {
             val authentication = graph.sourceRepository.test(candidate)
             if (authentication.isFailure) return false
         }
+        val now = System.currentTimeMillis()
         graph.sourceRepository.save(candidate)
-        return when (val result = graph.catalogRepository.syncLive(candidate, System.currentTimeMillis())) {
-            is CatalogRepository.SyncResult.Success -> true
+        graph.catalogRepository.clearCatalogue(candidate.id)
+        return when (graph.catalogRepository.syncLive(candidate, now)) {
+            is CatalogRepository.SyncResult.Success -> {
+                runCatching { graph.catalogRepository.syncVod(candidate, now) }
+                true
+            }
             is CatalogRepository.SyncResult.Failed -> {
                 graph.sourceRepository.save(original)
+                runCatching { graph.catalogRepository.syncLive(original, System.currentTimeMillis()) }
                 false
             }
         }

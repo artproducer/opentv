@@ -51,6 +51,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -128,6 +131,10 @@ fun AddSourceScreen(
         SourceKind.XTREAM -> username.trim().isNotBlank() && password.trim().isNotBlank()
         SourceKind.M3U -> true
         SourceKind.STALKER -> mac.isNotBlank()
+    }
+    val saveButtonFocus = remember { FocusRequester() }
+    val downToSaveModifier = Modifier.focusProperties {
+        if (canSubmit && !ui.testing && !ui.syncing) down = saveButtonFocus
     }
 
     val fieldShape = RoundedCornerShape(12.dp)
@@ -296,7 +303,7 @@ fun AddSourceScreen(
                                         onEditingChange = { isEditing -> revealPassword = isEditing },
                                         shape = fieldShape,
                                         colors = fieldColors,
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.weight(1f).then(if (!showAdvanced) downToSaveModifier else Modifier),
                                     )
                                     TvTextField(
                                         value = url,
@@ -306,7 +313,7 @@ fun AddSourceScreen(
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                                         shape = fieldShape,
                                         colors = fieldColors,
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.weight(1f).then(if (!showAdvanced) downToSaveModifier else Modifier),
                                     )
                                 }
                             }
@@ -322,7 +329,7 @@ fun AddSourceScreen(
                                         placeholder = { Text("Ej. Juan - TV LG") },
                                         shape = fieldShape,
                                         colors = fieldColors,
-                                        modifier = Modifier.weight(0.4f),
+                                        modifier = Modifier.weight(0.4f).then(if (!showAdvanced) downToSaveModifier else Modifier),
                                     )
                                     TvTextField(
                                         value = url,
@@ -332,7 +339,7 @@ fun AddSourceScreen(
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                                         shape = fieldShape,
                                         colors = fieldColors,
-                                        modifier = Modifier.weight(0.6f),
+                                        modifier = Modifier.weight(0.6f).then(if (!showAdvanced) downToSaveModifier else Modifier),
                                     )
                                 }
                             }
@@ -368,7 +375,7 @@ fun AddSourceScreen(
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                                     shape = fieldShape,
                                     colors = fieldColors,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().then(if (!showAdvanced) downToSaveModifier else Modifier),
                                 )
                             }
                         }
@@ -457,7 +464,7 @@ fun AddSourceScreen(
                                     label = { Text(stringResource(R.string.onboarding_guide_url_optional)) },
                                     shape = fieldShape,
                                     colors = fieldColors,
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f).then(downToSaveModifier),
                                 )
                                 TvTextField(
                                     value = userAgent,
@@ -465,7 +472,7 @@ fun AddSourceScreen(
                                     label = { Text("User-Agent") },
                                     shape = fieldShape,
                                     colors = fieldColors,
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f).then(downToSaveModifier),
                                 )
                             }
                         } else {
@@ -537,6 +544,7 @@ fun AddSourceScreen(
                         TvPrimaryButton(
                             onClick = { viewModel.saveAndSync(draft()) { ok -> if (ok) onFinished() } },
                             enabled = canSubmit && !ui.testing && !ui.syncing,
+                            modifier = Modifier.focusRequester(saveButtonFocus),
                         ) {
                             Text(
                                 if (ui.syncing) stringResource(R.string.onboarding_working)

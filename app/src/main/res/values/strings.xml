@@ -468,6 +468,7 @@
     <string name="pairing_cloud_setup_desc">Scan this code with your phone, enter your login details and server URL, and they will be sent to your TV automatically.</string>
     <string name="pairing_cloud_waiting">Waiting for your login…</string>
     <string name="pairing_cloud_retry">Create a new code</string>
+    <string name="pairing_cloud_error">Could not create a QR code. Check your internet connection and try again.</string>
     <string name="pairing_cloud_manual_url">To enter it manually, visit:</string>
     <string name="pairing_cloud_code_label">Then enter this 4-digit TV code:</string>
     <string name="pairing_cloud_expires_in">Code expires in %1$s</string>

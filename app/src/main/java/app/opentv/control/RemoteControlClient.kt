@@ -62,22 +62,22 @@ class RemoteControlClient(context: Context) {
         val token = ByteArray(32).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
         val code = "%04d".format(SecureRandom().nextInt(10_000))
         val existingDeviceToken = readDeviceToken()
-        val newDeviceToken = if (existingDeviceToken == null) ByteArray(32).also(SecureRandom()::nextBytes).let {
+        val candidateDeviceToken = existingDeviceToken ?: ByteArray(32).also(SecureRandom()::nextBytes).let {
             Base64.encodeToString(it, Base64.NO_WRAP)
-        } else null
+        }
         val publicKey = deviceKeyPair().public.encoded
         request(
             "device-setup-start", "POST", token = existingDeviceToken, body = JSONObject()
                 .put("token", token)
                 .put("code", code)
-                .put("deviceToken", newDeviceToken.orEmpty())
+                .put("deviceToken", candidateDeviceToken)
                 .put("brand", Build.MANUFACTURER.take(80))
                 .put("model", Build.MODEL.take(120))
                 .put("appVersion", BuildConfig.VERSION_NAME)
                 .put("publicKey", Base64.encodeToString(publicKey, Base64.NO_WRAP)),
         )
         val cleanPage = pageUrl.substringBefore('?').substringBefore('#')
-        SetupSession(token, "$cleanPage?code=$code", cleanPage, code, newDeviceToken)
+        SetupSession(token, "$cleanPage?code=$code", cleanPage, code, candidateDeviceToken)
     }
 
     suspend fun pollCloudSetup(session: SetupSession): SetupPoll = withContext(Dispatchers.IO) {

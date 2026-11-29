@@ -74,7 +74,7 @@ fun PhonePairingScreen(
         ready = false
         val session = runCatching { client.startCloudSetup() }.getOrElse {
             regenerating = false
-            problem = it.message ?: "No se pudo iniciar la configuración remota."
+            problem = context.getString(R.string.pairing_cloud_error)
             return@LaunchedEffect
         }
         url = session.url

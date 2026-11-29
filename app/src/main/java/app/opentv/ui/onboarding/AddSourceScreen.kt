@@ -252,7 +252,7 @@ fun AddSourceScreen(
                             ),
                             style = MaterialTheme.typography.headlineMedium,
                         )
-                        ProviderKindBar(kind = kind, onSelect = { kind = it })
+                        ProviderKindBar(kind = kind, onSelect = { kind = it; viewModel.clearStatus() })
                     }
 
                     val urlLabel = when (kind) {
@@ -606,9 +606,31 @@ fun AddSourceScreen(
                                     )
                                 }
                                 TvOutlinedButton(
+                                    onClick = {
+                                        if (!ui.testing && !ui.syncing) {
+                                            name = ""
+                                            username = ""
+                                            password = ""
+                                            url = ""
+                                            mac = ""
+                                            epgUrl = ""
+                                            revealPassword = false
+                                            viewModel.clearStatus()
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f).height(44.dp),
+                                ) {
+                                    Text(stringResource(R.string.onboarding_clear_fields), maxLines = 1)
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                TvOutlinedButton(
                                     onClick = { if (!ui.testing && !ui.syncing) viewModel.test(draft()) },
                                     enabled = canSubmit,
-                                    modifier = Modifier.weight(1f).height(44.dp),
+                                    modifier = Modifier.weight(1f).height(48.dp),
                                 ) {
                                     if (ui.testing) {
                                         CircularProgressIndicator(Modifier.height(18.dp), strokeWidth = 2.dp)
@@ -616,21 +638,21 @@ fun AddSourceScreen(
                                         Text(stringResource(R.string.recset_test_connection), maxLines = 1)
                                     }
                                 }
-                            }
-                            TvPrimaryButton(
-                                onClick = {
-                                    if (!ui.testing && !ui.syncing) {
-                                        viewModel.saveAndSync(draft()) { ok -> if (ok) onFinished() }
-                                    }
-                                },
-                                enabled = canSubmit,
-                                modifier = Modifier.fillMaxWidth().height(48.dp),
-                            ) {
-                                Text(
-                                    if (ui.syncing) stringResource(R.string.onboarding_working)
-                                    else stringResource(R.string.onboarding_save_load),
-                                    maxLines = 1,
-                                )
+                                TvPrimaryButton(
+                                    onClick = {
+                                        if (!ui.testing && !ui.syncing) {
+                                            viewModel.saveAndSync(draft()) { ok -> if (ok) onFinished() }
+                                        }
+                                    },
+                                    enabled = canSubmit,
+                                    modifier = Modifier.weight(1f).height(48.dp),
+                                ) {
+                                    Text(
+                                        if (ui.syncing) stringResource(R.string.onboarding_working)
+                                        else stringResource(R.string.onboarding_save_load),
+                                        maxLines = 1,
+                                    )
+                                }
                             }
                         }
                     }

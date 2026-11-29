@@ -44,16 +44,28 @@ class SourceRepository(
                     val info = api.authenticate(
                         source.copy(url = normaliseUrl(source.url, source.kind)),
                     )
+                    val isSpanish = java.util.Locale.getDefault().language.equals("es", ignoreCase = true)
                     buildString {
-                        append("Connected")
-                        info.username?.let { append(" as $it") }
-                        info.maxConnections?.let { append(" · $it connection(s)") }
+                        append(if (isSpanish) "Conectado" else "Connected")
+                        info.username?.let { append(if (isSpanish) " como $it" else " as $it") }
+                        info.maxConnections?.let { count ->
+                            if (isSpanish) {
+                                append(if (count == 1) " · 1 conexión" else " · hasta $count conexiones")
+                            } else {
+                                append(" · $count connection(s)")
+                            }
+                        }
                         info.expiryMillis?.let {
-                            append(" · expires ${java.text.DateFormat.getDateInstance().format(java.util.Date(it))}")
+                            val date = java.text.DateFormat.getDateInstance().format(java.util.Date(it))
+                            append(if (isSpanish) " · vence $date" else " · expires $date")
                         }
                     }
                 }
-                SourceKind.M3U -> "Playlist address looks valid. It will be checked on first sync."
+                SourceKind.M3U -> if (java.util.Locale.getDefault().language.equals("es", ignoreCase = true)) {
+                    "La URL de la lista parece válida. Se comprobará al sincronizar."
+                } else {
+                    "Playlist address looks valid. It will be checked on first sync."
+                }
                 SourceKind.STALKER -> {
                     stalkerApi.handshakeTest(source.copy(url = normaliseUrl(source.url, source.kind)))
                     "Portal accepted the MAC address. Loading channels…"

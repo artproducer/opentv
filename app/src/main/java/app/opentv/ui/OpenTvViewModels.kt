@@ -108,15 +108,19 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
             _ui.value = _ui.value.copy(
                 testing = false,
                 testResult = result.getOrNull(),
-                testError = result.exceptionOrNull()?.let(::friendlyConnectionError),
+                testError = result.exceptionOrNull()?.let { friendlyConnectionError(it) },
             )
         }
     }
 
-    private fun friendlyConnectionError(error: Throwable): String {
+    private fun friendlyConnectionError(error: Throwable?, fallbackMessage: String = ""): String {
         val app = getApplication<Application>()
-        val raw = error.message.orEmpty()
+        val isSpanish = java.util.Locale.getDefault().language.equals("es", ignoreCase = true)
+        val raw = (error?.message ?: fallbackMessage).trim()
         val lower = raw.lowercase()
+        if (!isSpanish && raw.isNotBlank() && error !is java.net.UnknownHostException) {
+            return raw
+        }
         return when {
             error is java.net.UnknownHostException || "unable to resolve host" in lower ->
                 app.getString(R.string.onboarding_error_host)
@@ -125,11 +129,20 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
                 app.getString(R.string.onboarding_error_timeout)
             error is javax.net.ssl.SSLException || "ssl" in lower || "handshake" in lower || "certpath" in lower ->
                 app.getString(R.string.onboarding_error_ssl)
-            "401" in lower || "403" in lower || "unauthoriz" in lower || "invalid" in lower && "login" in lower ||
-                "rejected" in lower || "auth" in lower && "fail" in lower ->
+            "401" in lower || "403" in lower || "unauthoriz" in lower || ("invalid" in lower && "login" in lower) ||
+                "rejected" in lower || ("auth" in lower && "fail" in lower) ->
                 app.getString(R.string.onboarding_error_auth)
-            error is IllegalArgumentException || "unexpected url" in lower || "malformed" in lower ->
+            error is IllegalArgumentException || "unexpected url" in lower || "malformed" in lower || "invalid url" in lower ->
                 app.getString(R.string.onboarding_error_url)
+            "no channels found" in lower || "returned no channels" in lower || "playlist was empty" in lower ->
+                if (isSpanish) "No se encontraron canales en esta lista. Verifica la URL o tu cuenta."
+                else "No channels found for this provider. Check the URL or account."
+            "playlist download failed" in lower || "http 404" in lower || "404" in lower ->
+                if (isSpanish) "No se pudo descargar la lista desde esa URL. Verifica que el enlace esté activo."
+                else "Could not download the playlist from that URL. Check that the link is active."
+            "handshake" in lower || "stalker" in lower || "mac" in lower ->
+                if (isSpanish) "El portal Stalker rechazó el acceso. Verifica la URL del portal y la dirección MAC."
+                else "The Stalker portal rejected access. Check the portal URL and MAC address."
             else -> app.getString(R.string.onboarding_error_generic)
         }
     }
@@ -167,7 +180,11 @@ class SourcesViewModel(app: Application) : AndroidViewModel(app) {
             // "loading channels" is a few seconds, not a twenty-minute blank screen.
             when (val result = graph.catalogRepository.syncLive(saved, now)) {
                 is CatalogRepository.SyncResult.Failed -> {
-                    _ui.value = _ui.value.copy(syncing = false, syncMessage = result.reason)
+                    _ui.value = _ui.value.copy(
+                        syncing = false,
+                        syncMessage = null,
+                        testError = friendlyConnectionError(result.cause, result.reason),
+                    )
                     onDone(false)
                     return@launch
                 }

@@ -128,7 +128,7 @@ fun AddSourceScreen(
         userAgent = userAgent.trim().ifBlank { Source.DEFAULT_USER_AGENT },
     )
 
-    val canSubmit = (!isTelevision || name.trim().isNotBlank()) && url.isNotBlank() && when (kind) {
+    val canSubmit = name.trim().isNotBlank() && url.isNotBlank() && when (kind) {
         SourceKind.XTREAM -> username.trim().isNotBlank() && password.trim().isNotBlank()
         SourceKind.M3U -> true
         SourceKind.STALKER -> mac.isNotBlank()
@@ -396,7 +396,8 @@ fun AddSourceScreen(
                         OutlinedTextField(
                             value = name,
                             onValueChange = { name = it.trimEnd() },
-                            label = { Text(stringResource(R.string.epg_name_optional)) },
+                            label = { Text(stringResource(R.string.onboarding_name_required)) },
+                            placeholder = { Text("Ej. Juan - Celular") },
                             singleLine = true,
                             shape = fieldShape,
                             colors = fieldColors,
@@ -530,19 +531,19 @@ fun AddSourceScreen(
 
                     Spacer(Modifier.height(4.dp))
 
-                    // Action row: Advanced on the left, Test + Save on the right.
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        TvOutlinedButton(onClick = { showAdvanced = !showAdvanced }) {
-                            Text(
-                                if (showAdvanced) stringResource(R.string.onboarding_hide_advanced)
-                                else stringResource(R.string.onboarding_advanced),
-                            )
-                        }
-                        if (isTelevision) {
+                    // Action buttons: single row on TV; 2-row full-width layout on phones so nothing wraps.
+                    if (isTelevision) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            TvOutlinedButton(onClick = { showAdvanced = !showAdvanced }) {
+                                Text(
+                                    if (showAdvanced) stringResource(R.string.onboarding_hide_advanced)
+                                    else stringResource(R.string.onboarding_advanced),
+                                )
+                            }
                             TvOutlinedButton(
                                 onClick = {
                                     if (!ui.testing && !ui.syncing) {
@@ -559,31 +560,78 @@ fun AddSourceScreen(
                             ) {
                                 Text(stringResource(R.string.onboarding_clear_fields))
                             }
-                        }
-                        Spacer(Modifier.weight(1f))
-                        TvOutlinedButton(
-                            onClick = { if (!ui.testing && !ui.syncing) viewModel.test(draft()) },
-                            enabled = canSubmit,
-                        ) {
-                            if (ui.testing) {
-                                CircularProgressIndicator(Modifier.height(18.dp), strokeWidth = 2.dp)
-                            } else {
-                                Text(stringResource(R.string.recset_test_connection))
+                            Spacer(Modifier.weight(1f))
+                            TvOutlinedButton(
+                                onClick = { if (!ui.testing && !ui.syncing) viewModel.test(draft()) },
+                                enabled = canSubmit,
+                            ) {
+                                if (ui.testing) {
+                                    CircularProgressIndicator(Modifier.height(18.dp), strokeWidth = 2.dp)
+                                } else {
+                                    Text(stringResource(R.string.recset_test_connection))
+                                }
+                            }
+                            TvPrimaryButton(
+                                onClick = {
+                                    if (!ui.testing && !ui.syncing) {
+                                        viewModel.saveAndSync(draft()) { ok -> if (ok) onFinished() }
+                                    }
+                                },
+                                enabled = canSubmit,
+                                modifier = Modifier.focusRequester(saveButtonFocus),
+                            ) {
+                                Text(
+                                    if (ui.syncing) stringResource(R.string.onboarding_working)
+                                    else stringResource(R.string.onboarding_save_load),
+                                )
                             }
                         }
-                        TvPrimaryButton(
-                            onClick = {
-                                if (!ui.testing && !ui.syncing) {
-                                    viewModel.saveAndSync(draft()) { ok -> if (ok) onFinished() }
-                                }
-                            },
-                            enabled = canSubmit,
-                            modifier = Modifier.focusRequester(saveButtonFocus),
+                    } else {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Text(
-                                if (ui.syncing) stringResource(R.string.onboarding_working)
-                                else stringResource(R.string.onboarding_save_load),
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                TvOutlinedButton(
+                                    onClick = { showAdvanced = !showAdvanced },
+                                    modifier = Modifier.weight(1f).height(44.dp),
+                                ) {
+                                    Text(
+                                        if (showAdvanced) stringResource(R.string.onboarding_hide_advanced)
+                                        else stringResource(R.string.onboarding_advanced),
+                                        maxLines = 1,
+                                    )
+                                }
+                                TvOutlinedButton(
+                                    onClick = { if (!ui.testing && !ui.syncing) viewModel.test(draft()) },
+                                    enabled = canSubmit,
+                                    modifier = Modifier.weight(1f).height(44.dp),
+                                ) {
+                                    if (ui.testing) {
+                                        CircularProgressIndicator(Modifier.height(18.dp), strokeWidth = 2.dp)
+                                    } else {
+                                        Text(stringResource(R.string.recset_test_connection), maxLines = 1)
+                                    }
+                                }
+                            }
+                            TvPrimaryButton(
+                                onClick = {
+                                    if (!ui.testing && !ui.syncing) {
+                                        viewModel.saveAndSync(draft()) { ok -> if (ok) onFinished() }
+                                    }
+                                },
+                                enabled = canSubmit,
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                            ) {
+                                Text(
+                                    if (ui.syncing) stringResource(R.string.onboarding_working)
+                                    else stringResource(R.string.onboarding_save_load),
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
 

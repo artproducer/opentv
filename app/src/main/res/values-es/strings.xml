@@ -384,9 +384,9 @@
     <string name="onboarding_add_provider_title">Agrega tu proveedor</string>
     <string name="settings_edit_provider_title">Editar proveedor</string>
     <string name="onboarding_add_provider_desc">OpenTV es un reproductor. No proporciona canales — tú conectas el servicio que ya pagas.</string>
-    <string name="onboarding_xtream_login">Inicio de sesión de Xtream Codes</string>
-    <string name="onboarding_m3u_url">URL de lista M3U</string>
-    <string name="onboarding_stalker_portal">Portal Stalker</string>
+    <string name="onboarding_xtream_login">Xtream Codes</string>
+    <string name="onboarding_m3u_url">Lista M3U</string>
+    <string name="onboarding_stalker_portal">Stalker</string>
     <string name="onboarding_server_address">URL del servidor</string>
     <string name="onboarding_playlist_url">URL de la lista de reproducción</string>
     <string name="onboarding_portal_url">URL del portal</string>

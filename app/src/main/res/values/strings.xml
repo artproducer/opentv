@@ -435,9 +435,9 @@
     <string name="onboarding_default_playlist_name">My playlist</string>
     <string name="onboarding_add_provider_title">Add your provider</string>
     <string name="onboarding_add_provider_desc">OpenTV is a player. It doesn\'t supply channels — you connect the service you already pay for.</string>
-    <string name="onboarding_xtream_login">Xtream Codes login</string>
-    <string name="onboarding_m3u_url">M3U playlist URL</string>
-    <string name="onboarding_stalker_portal">Stalker portal</string>
+    <string name="onboarding_xtream_login">Xtream Codes</string>
+    <string name="onboarding_m3u_url">M3U playlist</string>
+    <string name="onboarding_stalker_portal">Stalker</string>
     <string name="onboarding_server_address">Server URL</string>
     <string name="onboarding_playlist_url">Playlist URL</string>
     <string name="onboarding_portal_url">Portal URL</string>

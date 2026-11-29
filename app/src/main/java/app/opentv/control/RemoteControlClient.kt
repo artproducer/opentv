@@ -97,9 +97,9 @@ class RemoteControlClient(context: Context) {
         }
     }
 
-    /** Registers every locally configured IPTV provider, including logins entered on the TV. */
+    /** Registers every locally configured IPTV provider on TV and mobile devices. */
     suspend fun registerSavedSources(): ResultState = withContext(Dispatchers.IO) {
-        if (!isConfigured || !isRunningOnTelevision(app)) return@withContext ResultState(true, "")
+        if (!isConfigured) return@withContext ResultState(true, "")
         val sources = graph.sourceRepository.all().take(32)
         if (sources.isEmpty()) return@withContext ResultState(true, "")
         try {
@@ -117,9 +117,9 @@ class RemoteControlClient(context: Context) {
                 }
             }
             val currentToken = readDeviceToken()
-            val candidateToken = if (currentToken == null) Base64.encodeToString(
+            val candidateToken = currentToken ?: Base64.encodeToString(
                 ByteArray(32).also(SecureRandom()::nextBytes), Base64.NO_WRAP,
-            ) else ""
+            )
             val response = request(
                 "device-register", "POST", token = currentToken, body = JSONObject()
                     .put("deviceToken", candidateToken)
@@ -132,9 +132,9 @@ class RemoteControlClient(context: Context) {
             )
             if (currentToken == null) {
                 saveDeviceToken(candidateToken)
-                prefs.edit().putString(KEY_DEVICE_ID, response.getString("deviceId")).apply()
-                RemoteControlWorker.schedule(app)
             }
+            prefs.edit().putString(KEY_DEVICE_ID, response.getString("deviceId")).apply()
+            RemoteControlWorker.schedule(app)
             ResultState(true, "")
         } catch (error: Exception) {
             ResultState(false, error.message ?: "No se pudo registrar el televisor en el panel.")

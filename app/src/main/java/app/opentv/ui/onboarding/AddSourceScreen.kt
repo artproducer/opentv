@@ -537,6 +537,23 @@ fun AddSourceScreen(
                                 else stringResource(R.string.onboarding_advanced),
                             )
                         }
+                        if (isTelevision) {
+                            TvOutlinedButton(
+                                onClick = {
+                                    if (!ui.testing && !ui.syncing) {
+                                        name = ""
+                                        username = ""
+                                        password = ""
+                                        url = ""
+                                        mac = ""
+                                        epgUrl = ""
+                                        revealPassword = false
+                                    }
+                                },
+                            ) {
+                                Text(stringResource(R.string.onboarding_clear_fields))
+                            }
+                        }
                         Spacer(Modifier.weight(1f))
                         TvOutlinedButton(
                             onClick = { if (!ui.testing && !ui.syncing) viewModel.test(draft()) },

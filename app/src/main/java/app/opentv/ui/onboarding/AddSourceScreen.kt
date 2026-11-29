@@ -293,6 +293,7 @@ fun AddSourceScreen(
                                         },
                                         visualTransformation = if (revealPassword) VisualTransformation.None else PasswordVisualTransformation(),
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                                        onEditingChange = { isEditing -> revealPassword = isEditing },
                                         shape = fieldShape,
                                         colors = fieldColors,
                                         modifier = Modifier.weight(1f),
@@ -415,7 +416,7 @@ fun AddSourceScreen(
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                                 shape = fieldShape,
                                 colors = fieldColors,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().onFocusChanged { revealPassword = it.isFocused },
                             )
                         }
                         OutlinedTextField(
@@ -684,11 +685,13 @@ private fun TvTextField(
     trailingIcon: (@Composable () -> Unit)? = null,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+    onEditingChange: ((Boolean) -> Unit)? = null,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     var editing by remember { mutableStateOf(false) }
 
     LaunchedEffect(editing) {
+        onEditingChange?.invoke(editing)
         if (editing) keyboardController?.show()
     }
 

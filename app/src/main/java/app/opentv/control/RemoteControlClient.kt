@@ -162,6 +162,7 @@ class RemoteControlClient(context: Context) {
             url = payload.optString("url").trim(),
             username = payload.optString("username").trim().takeIf { it.isNotEmpty() },
             password = payload.optString("password").takeIf { it.isNotEmpty() },
+            macAddress = payload.optString("macAddress").trim().takeIf { it.isNotEmpty() },
             epgUrl = payload.optString("epgUrl").trim().takeIf { it.isNotEmpty() },
         )
     }
@@ -280,15 +281,29 @@ class RemoteControlClient(context: Context) {
         val original = graph.sourceRepository.byId(sourceId) ?: return false
         val newUrl = payload.optString("url").trim()
         if (newUrl.isBlank()) return false
-        val candidate = when (original.kind) {
+        val targetKind = runCatching {
+            SourceKind.valueOf(payload.optString("kind").trim().uppercase())
+        }.getOrDefault(original.kind)
+        val candidate = when (targetKind) {
             SourceKind.XTREAM -> original.copy(
-                url = SourceRepository.normaliseUrl(newUrl, original.kind),
+                kind = SourceKind.XTREAM,
+                url = SourceRepository.normaliseUrl(newUrl, SourceKind.XTREAM),
                 username = payload.optString("username").trim(),
                 password = payload.optString("password"),
+                macAddress = null,
             )
-            SourceKind.M3U -> original.copy(url = newUrl)
+            SourceKind.M3U -> original.copy(
+                kind = SourceKind.M3U,
+                url = newUrl,
+                username = null,
+                password = null,
+                macAddress = null,
+            )
             SourceKind.STALKER -> original.copy(
-                url = SourceRepository.normaliseUrl(newUrl, original.kind),
+                kind = SourceKind.STALKER,
+                url = SourceRepository.normaliseUrl(newUrl, SourceKind.STALKER),
+                username = null,
+                password = null,
                 macAddress = payload.optString("macAddress").trim(),
             )
         }
